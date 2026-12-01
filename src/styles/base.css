@@ -1,0 +1,82 @@
+/* Global reset plus shared primitive classes every module may use. */
+*, *::before, *::after { box-sizing: border-box; }
+html, body, #app { height: 100%; margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: var(--fs);
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+  user-select: none;
+}
+input, textarea, select, button { font: inherit; color: inherit; }
+::selection { background: var(--accent-soft); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.mono { font-family: var(--font-mono); font-size: var(--fs-mono); font-variant-ligatures: none; }
+.num { font-variant-numeric: tabular-nums; }
+.muted { color: var(--muted); }
+.selectable { user-select: text; }
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 10px; border: 2px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-thumb:hover { background-color: var(--muted); }
+::-webkit-scrollbar-corner { background: transparent; }
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: var(--h-control); padding: 0 10px; border-radius: var(--r);
+  border: 1px solid var(--line-strong); background: transparent; color: var(--text);
+  cursor: pointer; white-space: nowrap;
+  transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+}
+.btn:hover { background: var(--hover); }
+.btn:active { transform: translateY(0.5px) scale(0.98); }
+.btn[disabled] { opacity: 0.5; cursor: default; }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 500; }
+.btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+.btn-ghost { border-color: transparent; color: var(--text-2); }
+.btn-ghost:hover { color: var(--text); }
+.btn-danger { background: var(--danger); border-color: var(--danger); color: #fff; font-weight: 500; }
+.btn-icon { width: var(--h-control); padding: 0; border-color: transparent; color: var(--text-2); }
+.btn-icon:hover { color: var(--text); }
+.btn-lg { height: var(--h-control-lg); padding: 0 14px; }
+
+/* Inputs */
+.input {
+  height: var(--h-control); padding: 0 9px; border-radius: var(--r);
+  border: 1px solid var(--line-strong); background: var(--surface-1); color: var(--text);
+  outline: none; min-width: 0; user-select: text;
+  transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+}
+.input::placeholder { color: var(--faint); }
+.input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.input-lg { height: var(--h-control-lg); }
+.label { font-size: var(--fs-sm); color: var(--text-2); }
+
+/* Chips, badges, kbd */
+.chip {
+  display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px;
+  border-radius: var(--r-sm); background: var(--hover); color: var(--text-2); font-size: var(--fs-sm);
+}
+.chip-accent { background: var(--accent-soft); color: var(--accent); }
+.badge { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: var(--r-sm); font-size: var(--fs-micro); font-weight: 500; }
+.badge-prod { background: var(--danger-soft); color: var(--danger); }
+.badge-staging { background: var(--warning-soft); color: var(--warning); }
+.badge-dev { background: var(--accent-soft); color: var(--accent); }
+.badge-local { background: var(--hover); color: var(--muted); }
+kbd, .kbd {
+  font-family: var(--font-ui); font-size: var(--fs-micro); color: var(--muted);
+  border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: var(--r-sm);
+  padding: 0 4px; min-width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center;
+}
+.dot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+
+/* Surfaces */
+.panel { background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-lg); }
+.popover { background: var(--surface-3); border: 1px solid var(--line-strong); border-radius: var(--r-lg); box-shadow: var(--shadow-pop); }
+.divider { height: 1px; background: var(--line); border: 0; margin: 4px 0; }
+
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
