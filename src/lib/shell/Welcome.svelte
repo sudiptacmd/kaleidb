@@ -20,7 +20,7 @@
 
 <div class="wrap">
   <div class="col">
-    <div class="brand"><span class="mark"></span> kaleidb</div>
+    <div class="brand"><img class="mark" src="/favicon.png" alt="" width="28" height="28" /> kaleidb</div>
     <h1>See every database you use, in one fast window.</h1>
     <p class="sub">Postgres, MySQL, SQLite, MongoDB, Redis and vector stores. Paste a connection URL and you are looking at data in seconds.</p>
     <div class="cta">
@@ -69,7 +69,7 @@
   .wrap { height: 100%; overflow: auto; display: flex; justify-content: center; padding: 8vh 24px 32px; }
   .col { width: min(560px, 100%); display: flex; flex-direction: column; gap: 16px; }
   .brand { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; color: var(--text-2); }
-  .mark { width: 9px; height: 9px; border-radius: 2px; background: var(--accent); transform: rotate(45deg); }
+  .mark { width: 28px; height: 28px; display: block; }
   h1 { margin: 0; font-size: 28px; line-height: 1.2; font-weight: 500; letter-spacing: -0.02em; text-wrap: balance; }
   .sub { margin: 0; color: var(--muted); max-width: 52ch; text-wrap: pretty; }
   .cta { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 8px; }

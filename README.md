@@ -1,6 +1,10 @@
-# Kaleidb
+<p align="center">
+  <img src="design/logo-256.png" width="128" height="128" alt="Kaleidb logo">
+</p>
 
-*Another data visualizing tool.* See every database you use in one fast, beautiful window.
+<h1 align="center">Kaleidb</h1>
+
+<p align="center"><em>Another data visualizing tool.</em> See every database you use in one fast, beautiful window.</p>
 
 Kaleidb is a free, open-source database viewer for **SQL, document, key-value and vector** databases. It's a small native app (Tauri + Rust) that starts instantly. It's easy enough for your first query and fast enough for your thousandth. It also ships a built-in **MCP server**, so AI agents can explore and edit your databases under rules you control.
 

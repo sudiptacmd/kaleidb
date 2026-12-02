@@ -262,7 +262,7 @@
 
 <aside class="sb" aria-label="Connections and objects">
   <header>
-    <div class="brand"><span class="mark"></span><span class="word">kaleidb</span></div>
+    <div class="brand"><img class="mark" src="/favicon.png" alt="" width="18" height="18" /><span class="word">kaleidb</span></div>
     <IconButton icon={PanelLeftClose} label="Hide sidebar" shortcut="Mod+B" onclick={() => (ws.sidebarCollapsed = true)} />
   </header>
 
@@ -378,7 +378,7 @@
   .sb { display: flex; flex-direction: column; height: 100%; min-height: 0; background: var(--surface-1); width: 100%; }
   header { display: flex; align-items: center; justify-content: space-between; height: 40px; padding: 0 6px 0 14px; flex: none; }
   .brand { display: flex; align-items: center; gap: 8px; }
-  .mark { width: 8px; height: 8px; border-radius: 2px; background: var(--accent); transform: rotate(45deg); }
+  .mark { width: 18px; height: 18px; display: block; }
   .word { font-weight: 600; letter-spacing: -0.01em; font-size: 14px; }
 
   .search { position: relative; display: flex; align-items: center; margin: 0 8px; color: var(--faint); }
