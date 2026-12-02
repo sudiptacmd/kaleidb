@@ -1,0 +1,44 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="base.css">
+<style>
+  body { width: 100vw; height: 100vh; overflow: hidden; position: relative; }
+  .glow { position: absolute; inset: 0; background:
+      radial-gradient(900px 600px at 18% 8%, var(--glow1), transparent 70%),
+      radial-gradient(800px 600px at 90% 100%, var(--glow2), transparent 70%); }
+  .win { position: absolute; border-radius: 14px; overflow: hidden; background: var(--s1); box-shadow: var(--shadow), 0 0 0 1px var(--line2); }
+  .bar { height: 38px; background: var(--s1); border-bottom: 1px solid var(--line); display: flex; align-items: center; padding: 0 16px; position: relative; }
+  .dots { display: flex; gap: 8px; } .dots i { width: 12px; height: 12px; border-radius: 50%; display: block; }
+  .dots i:nth-child(1) { background: #ff5f57; } .dots i:nth-child(2) { background: #febc2e; } .dots i:nth-child(3) { background: #28c840; }
+  .title { position: absolute; inset: 0; display: grid; place-items: center; font-size: 13px; font-weight: 500; color: var(--muted); pointer-events: none; }
+  .win img.shot { display: block; width: 1600px; height: 1000px; }
+  /* hero */
+  body.hero .win { width: 1600px; left: 160px; top: 102px; }
+  /* social */
+  body.social { }
+  body.social .copy { position: absolute; left: 72px; top: 0; bottom: 0; width: 470px; display: flex; flex-direction: column; justify-content: center; gap: 24px; z-index: 2; }
+  body.social .brand { display: flex; align-items: center; gap: 16px; }
+  body.social .brand img { width: 64px; height: 64px; }
+  body.social .brand b { font-size: 34px; font-weight: 600; letter-spacing: -.02em; }
+  body.social h1 { font-size: 44px; line-height: 1.1; font-weight: 500; letter-spacing: -.025em; }
+  body.social h1 em { font-style: normal; color: var(--accent); }
+  body.social p { font-size: 17px; color: var(--text2); line-height: 1.5; }
+  body.social .tags { display: flex; gap: 8px; flex-wrap: wrap; }
+  body.social .tags span { font-size: 13px; padding: 5px 10px; border-radius: 6px; border: 1px solid var(--line2); color: var(--text2); background: var(--s1); }
+  body.social .win { left: 580px; top: 96px; width: 1000px; transform-origin: 0 0; }
+  body.social .fade { position: absolute; left: 0; top: 0; bottom: 0; width: 640px; background: linear-gradient(90deg, var(--bg) 0 72%, transparent); z-index: 1; }
+</style></head><body>
+<div class="glow"></div>
+<script>
+  const q = new URLSearchParams(location.search);
+  const theme = q.get('theme') || 'dark', mode = q.get('mode') || 'hero', shot = q.get('shot') || '02-table-grid';
+  document.documentElement.dataset.theme = theme; document.body.className = mode;
+  const src = `../../docs/assets/screenshots/${theme}/${shot}.png`;
+  const win = `<div class="win" id="win"><div class="bar"><div class="dots"><i></i><i></i><i></i></div><div class="title">Kaleidb</div></div><img class="shot" src="${src}"></div>`;
+  if (mode === 'social') {
+    document.body.insertAdjacentHTML('beforeend', win + `<div class="fade"></div><div class="copy">
+      <div class="brand"><img src="../icon.png" alt=""><b>Kaleidb</b></div>
+      <h1>See every database you use, <em>in one fast window.</em></h1>
+      <p>Free, open-source viewer for SQL, document, key-value and vector databases.</p>
+      <div class="tags"><span>Postgres</span><span>MySQL</span><span>SQLite</span><span>MongoDB</span><span>Redis</span><span>Qdrant</span></div></div>`);
+    document.getElementById('win').style.transform = 'scale(.9)';
+  } else document.body.insertAdjacentHTML('beforeend', win);
+</script></body></html>

@@ -1,0 +1,110 @@
+---
+import Base from '../layouts/Base.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import PageHead from '../components/PageHead.astro';
+import Shot from '../components/Shot.astro';
+import Code from '../components/Code.astro';
+import Faq from '../components/Faq.astro';
+import { ACCESS_LEVELS, MCP_SNIPPETS, MCP_TOOLS, FAQ, url, REPO, RELEASES } from '../data/site';
+import { software, faqPage, howTo } from '../lib/schema';
+const crumbs = [{ name: 'MCP for AI agents', path: '/mcp/' }];
+const title = 'Database MCP server for Claude, Cursor and AI agents | Kaleidb';
+const description = 'Kaleidb includes an MCP server so Claude Code, Claude Desktop, Cursor and opencode can query and edit your databases with per-connection off, read, approve or write access.';
+const faq = FAQ.filter((f) => /MCP|AI agent|production/i.test(f.q));
+const steps = [
+  { name: 'Install Kaleidb and add a connection', text: 'Install Kaleidb, then add your database as a saved connection. Agents reuse saved connections, so no passwords go into agent config files.' },
+  { name: 'Set the connection\'s AI access', text: 'Open the MCP tab and set AI access for the connection to read, approve or write. Start with read. New connections default to read for local and dev environments and off for staging and prod.' },
+  { name: 'Add the server to your AI client', text: 'Copy the command from the MCP tab. For Claude Code run: claude mcp add kaleidb -- /path/to/kaleidb-mcp. For Claude Desktop and Cursor add an mcpServers entry with the command. For opencode add a local entry to opencode.json.' },
+  { name: 'Ask your agent about your data', text: 'Restart the client if needed, then ask a question such as: which tables reference orders, or how many users signed up last week. Writes on approve connections appear in Kaleidb for you to accept or deny.' },
+];
+---
+<Base title={title} description={description} path="/mcp/" crumbs={crumbs}
+  graph={[software(), faqPage(faq), howTo('How to connect an AI agent to your database with Kaleidb MCP', 'Give Claude Code, Claude Desktop, Cursor or opencode controlled access to a database through the Kaleidb MCP server.', steps, ['Kaleidb', 'An MCP client such as Claude Code, Claude Desktop, Cursor or opencode'])]}>
+  <Breadcrumbs trail={crumbs} />
+  <PageHead h1="A database MCP server that lets AI agents in, on your terms"
+    lead="Give Claude Code, Claude Desktop, Cursor or opencode access to your databases without pasting schemas or passwords, and decide exactly what each connection allows."
+    answer="Kaleidb ships with kaleidb-mcp, a stdio Model Context Protocol server. It exposes your saved connections to AI agents through 12 tools, and enforces a per-connection access level (off, read, approve or write) so you stay in control of what an agent can change." />
+
+  <section class="sec" aria-labelledby="what-h" style="border-top:0;padding-top:0">
+    <div class="wrap row">
+      <div class="row-copy">
+        <h2 id="what-h">What does the Kaleidb MCP server do?</h2>
+        <p>It lets an AI agent list your connections, read schemas, sample rows, run read-only queries, run EXPLAIN, inspect Redis keys and search vector collections. Writes go through a separate tool, so intent is explicit and can require your approval in the Kaleidb app.</p>
+        <p>It shares Kaleidb's local store and OS keychain with the desktop app, so there is nothing to configure twice.</p>
+      </div>
+      <div class="frame"><Shot name="13-mcp" alt="Kaleidb MCP tab with per-connection AI access levels and the command to add the server to an AI client" eager /></div>
+    </div>
+  </section>
+
+  <section class="sec" id="setup" aria-labelledby="setup-h">
+    <div class="wrap">
+      <div class="sec-head"><h2 id="setup-h">How do I connect an AI agent to my database?</h2>
+        <p class="lead">Four steps. The Kaleidb installer includes the <code>kaleidb-mcp</code> binary, and the MCP tab inside the app shows its exact path for your machine, so you can copy a ready-made command.</p></div>
+      <ol class="steps">
+        <li><h3>Add the database in Kaleidb</h3><p>Create a connection as usual. Agents use your saved connections, so there are no passwords in agent config files.</p></li>
+        <li><h3>Choose the AI access level</h3><p>Open the MCP tab (<kbd>Ctrl</kbd>/<kbd>Cmd</kbd> <kbd>Shift</kbd> <kbd>M</kbd>) and set the connection to Read only to begin with. By default local and dev connections start on read, and staging and prod start with access off.</p></li>
+        <li><h3>Add the server to your client</h3><p>Pick your client below and paste the command or config. Replace <code>/path/to/kaleidb-mcp</code> with the path shown in the MCP tab.</p></li>
+        <li><h3>Ask a question about your data</h3><p>Try "which tables reference orders?" or "how many users signed up last week?". Anything that writes appears in Kaleidb for approval when the connection is on Approve.</p></li>
+      </ol>
+      <div style="display:grid;gap:20px;margin-top:40px;max-width:780px">
+        <h3>Claude Code</h3>
+        <Code label="Terminal" code={MCP_SNIPPETS.claudeCode} />
+        <Code label="Restrict to one connection and force read-only" code={MCP_SNIPPETS.claudeCodeRestricted} />
+        <h3>Claude Desktop and Cursor</h3>
+        <p class="muted">Add to <code>claude_desktop_config.json</code> (Claude Desktop) or <code>~/.cursor/mcp.json</code> (Cursor), then restart the app.</p>
+        <Code label="mcpServers config (JSON)" code={MCP_SNIPPETS.json} />
+        <h3>opencode</h3>
+        <p class="muted">Add to <code>opencode.json</code> (project) or <code>~/.config/opencode/opencode.json</code> (global), then check with <code>opencode mcp list</code>.</p>
+        <Code label="opencode.json" code={MCP_SNIPPETS.opencode} />
+        <p class="muted">Server options: <code>--connection &lt;id-or-name&gt;</code> exposes only that connection, <code>--read-only</code> disables all writes, and <code>--home &lt;dir&gt;</code> uses another Kaleidb data directory.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="access" aria-labelledby="access-h">
+    <div class="wrap">
+      <div class="sec-head"><h2 id="access-h">What can an AI agent do at each access level?</h2>
+        <p class="lead">Each connection has its own AI access setting. We suggest read for production, approve for staging, and off for anything an agent should not know about.</p></div>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>Level</th><th>Label in the app</th><th>What the agent can do</th></tr></thead>
+        <tbody>{ACCESS_LEVELS.map(([l, n, d]) => <tr><th scope="row"><code>{l}</code></th><td>{n}</td><td>{d}</td></tr>)}</tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <section class="sec" id="tools" aria-labelledby="tools-h">
+    <div class="wrap">
+      <div class="sec-head"><h2 id="tools-h">Which tools does the Kaleidb MCP server expose?</h2>
+        <p class="lead">Twelve tools, plus the resources <code>kaleidb://connections</code> and <code>kaleidb://&#123;connection&#125;/schema</code>. Results come back as compact markdown tables, capped at about 200 rows or 30 KB with a note when truncated.</p></div>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>Tool</th><th>Purpose</th></tr></thead>
+        <tbody>{MCP_TOOLS.map(([t, d]) => <tr><th scope="row"><code>{t}</code></th><td>{d}</td></tr>)}</tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <section class="sec" id="safety" aria-labelledby="safety-h">
+    <div class="wrap">
+      <div class="sec-head"><h2 id="safety-h">Is it safe to give an AI agent database access?</h2></div>
+      <div class="prose">
+        <p>Safer than pasting credentials, as long as you set the level deliberately. Rules are enforced by Kaleidb's core library, not only by the MCP binary, and they stack:</p>
+        <ul>
+          <li><b>Access level per connection:</b> off, read, approve or write.</li>
+          <li><b>Read-only flag:</b> a connection marked read-only cannot be written to by anyone, agents included.</li>
+          <li><b>Approval in the app:</b> on approve connections each write waits up to 5 minutes for you to accept or deny it.</li>
+          <li><b>Destructive statements:</b> on write connections they still need an explicit <code>confirm_destructive</code>.</li>
+          <li><b>Reads and writes are separate:</b> <code>run_query</code> rejects statements classified as writes, so agents must use <code>execute_write</code>.</li>
+          <li><b>Audit trail:</b> every agent query is recorded in the query history, tagged with the MCP client's name.</li>
+        </ul>
+        <p>Source and full reference: <a href={`${REPO}/tree/main/crates/kaleidb-mcp`} rel="noopener">crates/kaleidb-mcp on GitHub</a>. Not installed yet? <a href={url('/download/')}>Download Kaleidb</a>.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="faq-h">
+    <div class="wrap">
+      <div class="sec-head"><h2 id="faq-h">MCP questions</h2></div>
+      <Faq items={faq} />
+    </div>
+  </section>
+</Base>

@@ -1,0 +1,30 @@
+---
+import Icons from './Icons.astro';
+import { NAV, url, REPO } from '../data/site';
+interface Props { path: string }
+const { path } = Astro.props;
+const here = (h: string) => (h === '/' ? path === '/' : path.startsWith(h));
+---
+<header class="hdr">
+  <div class="wrap">
+    <a class="brand" href={url('/')} aria-label="Kaleidb home">
+      <img src={url('/icons/logo-96.webp')} width="28" height="28" alt="" />
+      <span>Kaleidb</span>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      {NAV.map((n) => <a href={url(n.href)} aria-current={here(n.href) ? 'page' : undefined}>{n.label}</a>)}
+    </nav>
+    <div class="hdr-end">
+      <a class="icon-btn" href={REPO} aria-label="Kaleidb on GitHub" rel="noopener"><Icons name="github" /></a>
+      <button class="icon-btn theme-btn" type="button" data-theme-toggle aria-label="Switch between light and dark theme"><Icons name="sun" /><Icons name="moon" /></button>
+      <a class="btn btn-sm btn-primary hide-sm" href={url('/download/')}>Download</a>
+      <details class="menu">
+        <summary class="icon-btn" aria-label="Open menu"><Icons name="menu" /></summary>
+        <nav aria-label="Mobile">
+          {NAV.map((n) => <a href={url(n.href)}>{n.label}</a>)}
+          <a href={url('/download/')}>Download</a>
+        </nav>
+      </details>
+    </div>
+  </div>
+</header>

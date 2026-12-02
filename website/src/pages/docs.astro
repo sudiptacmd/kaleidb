@@ -1,0 +1,56 @@
+---
+import Base from '../layouts/Base.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import PageHead from '../components/PageHead.astro';
+import Code from '../components/Code.astro';
+import { REPO, url } from '../data/site';
+import { software, howTo } from '../lib/schema';
+const crumbs = [{ name: 'Docs', path: '/docs/' }];
+const title = 'Kaleidb quick-start: connect, edit, query, shortcuts';
+const description = 'Get started with Kaleidb in five minutes: install, connect with a URL, browse and edit safely, run queries, use Ask AI, and learn the keyboard shortcuts.';
+const steps = [
+  { name: 'Install Kaleidb', text: 'Download the installer for Windows, macOS or Linux from GitHub releases, or use Homebrew or Scoop.' },
+  { name: 'Create a connection', text: 'Press Ctrl or Cmd Shift N and paste a connection URL such as postgres://user:pass@host:5432/db. The form fills itself in. Choose an environment label, then connect.' },
+  { name: 'Browse and edit', text: 'Open a table from the sidebar. Double-click a cell to edit. Changes wait in the pending-changes tray, which shows the SQL, until you apply them.' },
+  { name: 'Run a query', text: 'Press Ctrl or Cmd T for a new query, write SQL with autocomplete, and press Ctrl or Cmd Enter to run the statement.' },
+];
+const keys: [string, string][] = [
+  ['Command palette', 'Mod+K'], ['Go to table, collection or key', 'Mod+P'], ['New connection', 'Mod+Shift+N'], ['New query', 'Mod+T'],
+  ['Run statement', 'Mod+Enter'], ['Run all statements', 'Mod+Shift+Enter'], ['Explain query plan', 'Mod+Shift+E'], ['Save to SQL book', 'Mod+S'],
+  ['Toggle visual query builder', 'Mod+Shift+B'], ['Ask AI to write or fix a query', 'Mod+J'], ['History and SQL book panel', 'Mod+Shift+H'],
+  ['Toggle sidebar', 'Mod+B'], ['Toggle light and dark theme', 'Mod+Shift+L'], ['MCP and AI access', 'Mod+Shift+M'], ['Settings', 'Mod+,'], ['Close tab', 'Mod+W'],
+];
+const fmt = (k: string) => k.replace('Mod', 'Ctrl/Cmd');
+---
+<Base title={title} description={description} path="/docs/" crumbs={crumbs} graph={[software(), howTo('How to get started with Kaleidb', 'Install Kaleidb, connect a database, edit safely and run a query.', steps, ['Kaleidb'])]}>
+  <Breadcrumbs trail={crumbs} />
+  <PageHead h1="Kaleidb quick-start" lead="From install to your first query in about five minutes."
+    answer="To get started with Kaleidb, install it, press Ctrl or Cmd Shift N, paste a connection URL such as postgres://user@host/db, and open a table. Edits wait in a pending-changes tray that shows the SQL, and Ctrl or Cmd K opens the command palette for everything else." />
+  <div class="wrap" style="padding-bottom:96px">
+    <div class="prose">
+      <h2 id="install">How do I install Kaleidb?</h2>
+      <p>Download an installer from <a href="https://github.com/sudiptacmd/kaleidb/releases/latest" rel="noopener">GitHub releases</a> or use a package manager. Details and first-launch warnings are on the <a href={url('/download/')}>download page</a>.</p>
+      <h2 id="connect">How do I connect to a database?</h2>
+      <p>Press <kbd>Ctrl</kbd>/<kbd>Cmd</kbd> <kbd>Shift</kbd> <kbd>N</kbd> and paste a URL. Kaleidb recognizes these schemes and fills in the form:</p>
+      <Code code={'postgres://user:pass@localhost:5432/mydb\nmysql://root@localhost:3306/shop\nmariadb://user@host/db\nmongodb://localhost:27017/app\nredis://localhost:6379/0\nhttp://localhost:6333   # Qdrant or Chroma'} />
+      <p>SQLite connections open a local <code>.db</code> file. Give each connection an environment (prod, staging, dev or local): prod connections are read-only by default and show a red strip. Passwords are stored in your OS keychain, or kept for the session only if you prefer.</p>
+      <h2 id="edit">How do I edit data safely?</h2>
+      <p>Double-click a cell, type, and press Enter. The change appears in the pending-changes tray with the exact SQL. Review it, undo or redo, then apply. A DELETE or UPDATE without WHERE asks for confirmation, and any write on prod does too.</p>
+      <h2 id="query">How do I run a query?</h2>
+      <p>Open a new query tab, write SQL (or a MongoDB or Redis command for those engines) and press <kbd>Ctrl</kbd>/<kbd>Cmd</kbd> <kbd>Enter</kbd>. Use EXPLAIN for plans, save useful queries to the SQL book, and switch results between Table, Chart and JSON.</p>
+      <h2 id="ai">How do I use Ask AI?</h2>
+      <p>Open Settings, choose Anthropic, OpenAI, Gemini or Ollama, and add your API key (not needed for Ollama). Then press <kbd>Ctrl</kbd>/<kbd>Cmd</kbd> <kbd>J</kbd> in a query tab to write, explain or fix SQL. Requests go from the app directly to your chosen provider.</p>
+      <h2 id="mcp">How do I connect an AI agent?</h2>
+      <p>Open the MCP tab, set each connection's AI access, and copy the command for your client. Full guide: <a href={url('/mcp/')}>Kaleidb MCP for AI agents</a>.</p>
+      <h2 id="shortcuts">What are the keyboard shortcuts?</h2>
+    </div>
+    <div class="tbl-wrap" style="max-width:720px;margin-top:20px"><table style="min-width:0">
+      <thead><tr><th>Action</th><th>Shortcut</th></tr></thead>
+      <tbody>{keys.map(([a, k]) => <tr><th scope="row" style="width:auto">{a}</th><td><kbd>{fmt(k)}</kbd></td></tr>)}</tbody>
+    </table></div>
+    <div class="prose" style="margin-top:48px">
+      <h2 id="more">Where can I get help?</h2>
+      <p>Read the <a href={`${REPO}/blob/main/ARCHITECTURE.md`} rel="noopener">architecture notes</a>, browse the <a href={`${REPO}/issues`} rel="noopener">issue tracker</a>, or open a new issue with your question.</p>
+    </div>
+  </div>
+</Base>

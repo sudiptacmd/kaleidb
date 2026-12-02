@@ -1,0 +1,46 @@
+---
+import { url, REPO, RELEASES, ISSUES, AUTHOR, VERSION } from '../data/site';
+---
+<footer class="ftr">
+  <div class="wrap">
+    <div class="ftr-grid">
+      <div class="about">
+        <a class="brand" href={url('/')}><img src={url('/icons/logo-96.webp')} width="28" height="28" alt="" /><span>Kaleidb</span></a>
+        <p>A free, open-source database viewer for SQL, document, key-value and vector databases, with a built-in MCP server for AI agents.</p>
+      </div>
+      <nav aria-label="Product">
+        <h2>Product</h2>
+        <ul>
+          <li><a href={url('/features/')}>Features</a></li>
+          <li><a href={url('/demo/')}>Live demo</a></li>
+          <li><a href={url('/mcp/')}>MCP for AI agents</a></li>
+          <li><a href={url('/download/')}>Download</a></li>
+          <li><a href={url('/changelog/')}>Changelog</a></li>
+        </ul>
+      </nav>
+      <nav aria-label="Compare">
+        <h2>Compare</h2>
+        <ul>
+          <li><a href={url('/compare/dbeaver/')}>Kaleidb vs DBeaver</a></li>
+          <li><a href={url('/compare/tableplus/')}>Kaleidb vs TablePlus</a></li>
+          <li><a href={url('/compare/datagrip/')}>Kaleidb vs DataGrip</a></li>
+          <li><a href={url('/docs/')}>Quick-start docs</a></li>
+        </ul>
+      </nav>
+      <nav aria-label="Project">
+        <h2>Project</h2>
+        <ul>
+          <li><a href={REPO} rel="noopener">GitHub repository</a></li>
+          <li><a href={RELEASES} rel="noopener">Releases</a></li>
+          <li><a href={ISSUES} rel="noopener">Report an issue</a></li>
+          <li><a href={url('/llms.txt')}>llms.txt</a></li>
+          <li><a href={url('/rss.xml')}>RSS feed</a></li>
+        </ul>
+      </nav>
+    </div>
+    <div class="ftr-bot">
+      <span>Kaleidb {VERSION} (pre-release). Apache-2.0 licensed. Made by <a href={AUTHOR.url} rel="noopener">{AUTHOR.name}</a>.</span>
+      <span>DBeaver, TablePlus, DataGrip and other names belong to their owners. Kaleidb is not affiliated with them.</span>
+    </div>
+  </div>
+</footer>

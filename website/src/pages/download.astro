@@ -1,0 +1,77 @@
+---
+import Base from '../layouts/Base.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import PageHead from '../components/PageHead.astro';
+import Code from '../components/Code.astro';
+import Icons from '../components/Icons.astro';
+import { RELEASES, REPO, VERSION, brew, scoop, url } from '../data/site';
+import { software, howTo } from '../lib/schema';
+const crumbs = [{ name: 'Download', path: '/download/' }];
+const title = 'Download Kaleidb for Windows, macOS and Linux (free)';
+const description = 'Download Kaleidb v0.1.0, the free open-source database viewer: .msi/.exe for Windows, .dmg for macOS, AppImage/.deb/.rpm for Linux, plus Homebrew and Scoop.';
+const steps = [
+  { name: 'Download the installer', text: 'Open the GitHub releases page and download the file for your system: .msi or .exe on Windows, .dmg on macOS, .AppImage, .deb or .rpm on Linux. Or use Homebrew on macOS or Scoop on Windows.' },
+  { name: 'Run the installer', text: 'Windows: run the .msi or .exe. macOS: open the .dmg and drag Kaleidb to Applications. Linux: install the .deb or .rpm, or make the AppImage executable.' },
+  { name: 'Allow the unsigned app on first launch', text: 'Version 0.1.0 is not code-signed. On Windows choose More info then Run anyway in SmartScreen. On macOS right-click the app and choose Open, or run xattr -dr com.apple.quarantine /Applications/Kaleidb.app.' },
+  { name: 'Add your first connection', text: 'Press Ctrl or Cmd Shift N, paste a connection URL such as postgres://user@host/db, and open the connection.' },
+];
+---
+<Base title={title} description={description} path="/download/" crumbs={crumbs} graph={[software(), howTo('How to install Kaleidb', 'Install the free Kaleidb database viewer on Windows, macOS or Linux.', steps, ['Kaleidb installer from GitHub releases'])]}>
+  <Breadcrumbs trail={crumbs} />
+  <PageHead h1="Download Kaleidb for Windows, macOS and Linux"
+    lead={`Version ${VERSION} is a pre-release. It is free, open source and has no account or sign-up.`}
+    answer="Download Kaleidb from the GitHub releases page: .msi or .exe for Windows, .dmg for macOS (Apple Silicon and Intel), and .AppImage, .deb or .rpm for Linux. You can also install with Homebrew on macOS or Scoop on Windows. The v0.1.0 installers are unsigned, so your OS shows a one-time warning.">
+    <div class="cta"><a class="btn btn-primary" href={RELEASES} rel="noopener"><Icons name="download" /><span data-dl-label>Download Kaleidb</span></a><a class="btn" href={REPO} rel="noopener"><Icons name="github" />View source</a></div>
+    <p class="cta-note" data-dl-note>Installers for Windows, macOS and Linux.</p>
+  </PageHead>
+
+  <section class="sec" style="border-top:0;padding-top:0" aria-labelledby="os-h">
+    <div class="wrap">
+      <h2 id="os-h" class="sr">Install by operating system</h2>
+      <div class="os-grid">
+        <div class="os" id="windows" data-os="windows">
+          <h3><Icons name="windows" />Windows</h3>
+          <p>Download the <code>.msi</code> or <code>.exe</code> from the <a href={RELEASES} rel="noopener">latest release</a> and run it.</p>
+          <p><b>If you see "Windows protected your PC":</b> choose <b>More info</b>, then <b>Run anyway</b>. The installer is unsigned in v0.1.0.</p>
+          <Code label="Or with Scoop" code={scoop} />
+        </div>
+        <div class="os" id="macos" data-os="macos">
+          <h3><Icons name="apple" />macOS</h3>
+          <p>Download the <code>.dmg</code> (Apple Silicon and Intel builds), open it and drag Kaleidb to Applications.</p>
+          <p><b>If macOS says the app cannot be opened:</b> right-click Kaleidb, choose <b>Open</b>, then <b>Open</b> again. Or clear the quarantine flag:</p>
+          <Code label="Terminal" code="xattr -dr com.apple.quarantine /Applications/Kaleidb.app" />
+          <Code label="Or with Homebrew" code={brew} />
+        </div>
+        <div class="os" id="linux" data-os="linux">
+          <h3><Icons name="linux" />Linux</h3>
+          <p><b>AppImage:</b> make it executable, then run it.</p>
+          <Code label="Terminal" code={'chmod +x Kaleidb*.AppImage\n./Kaleidb*.AppImage'} />
+          <p><b>Debian and Ubuntu:</b> <code>sudo apt install ./Kaleidb*.deb</code><br /><b>Fedora and RHEL:</b> <code>sudo dnf install ./Kaleidb*.rpm</code></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="steps-h">
+    <div class="wrap">
+      <div class="sec-head"><h2 id="steps-h">How do I install Kaleidb?</h2></div>
+      <ol class="steps">
+        <li><h3>Download the installer</h3><p>Get the file for your system from <a href={RELEASES} rel="noopener">GitHub releases</a>, or use Homebrew or Scoop as shown above.</p></li>
+        <li><h3>Run it</h3><p>Windows: run the installer. macOS: drag the app to Applications. Linux: install the package or make the AppImage executable.</p></li>
+        <li><h3>Allow the unsigned app once</h3><p>The first launch may show a security warning because v0.1.0 is not code-signed yet. Use the steps for your system above.</p></li>
+        <li><h3>Add a connection</h3><p>Press <kbd>Ctrl</kbd>/<kbd>Cmd</kbd> <kbd>Shift</kbd> <kbd>N</kbd>, paste a URL like <code>postgres://user@host/db</code>, and open it. Not ready to install? <a href={url('/demo/')}>Try the live demo</a> first.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="unsigned-h">
+    <div class="wrap">
+      <div class="sec-head"><h2 id="unsigned-h">Why is the app unsigned, and is it safe?</h2></div>
+      <div class="prose">
+        <p>The v0.1.0 installers are not code-signed or notarized yet, which is why Windows SmartScreen and macOS Gatekeeper warn you. Kaleidb is a free, open-source pre-release, and the warning is expected.</p>
+        <p>You do not have to trust the binaries blindly: every line of code is on <a href={REPO} rel="noopener">GitHub</a> under Apache-2.0, and you can build it yourself.</p>
+        <Code label="Build from source (needs Node 20+, pnpm and Rust)" code={'git clone https://github.com/sudiptacmd/kaleidb\ncd kaleidb\npnpm install\npnpm tauri build'} />
+      </div>
+    </div>
+  </section>
+</Base>

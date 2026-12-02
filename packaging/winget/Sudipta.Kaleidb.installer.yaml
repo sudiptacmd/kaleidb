@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.9.0.schema.json
+PackageIdentifier: Sudipta.Kaleidb
+PackageVersion: 0.1.0
+InstallerType: nullsoft
+Scope: user
+InstallModes:
+  - interactive
+  - silent
+  - silentWithProgress
+UpgradeBehavior: install
+Installers:
+  - Architecture: x64
+    InstallerUrl: https://github.com/sudiptacmd/kaleidb/releases/download/v0.1.0/Kaleidb_0.1.0_x64-setup.exe
+    InstallerSha256: REPLACE_WITH_SHA256_OF_THE_SETUP_EXE
+ManifestType: installer
+ManifestVersion: 1.9.0

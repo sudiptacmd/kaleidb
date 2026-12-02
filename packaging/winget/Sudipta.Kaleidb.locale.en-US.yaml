@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.9.0.schema.json
+PackageIdentifier: Sudipta.Kaleidb
+PackageVersion: 0.1.0
+PackageLocale: en-US
+Publisher: Kaleidb
+PublisherUrl: https://github.com/sudiptacmd
+PublisherSupportUrl: https://github.com/sudiptacmd/kaleidb/issues
+PackageName: Kaleidb
+PackageUrl: https://github.com/sudiptacmd/kaleidb
+License: Apache-2.0
+LicenseUrl: https://github.com/sudiptacmd/kaleidb/blob/main/LICENSE
+ShortDescription: Fast, lightweight database viewer with a built-in MCP server.
+Description: Kaleidb is a desktop viewer for SQL, document, key-value and vector databases. It ships an MCP server so AI agents can query your connections with your approval.
+Moniker: kaleidb
+Tags:
+  - database
+  - sql
+  - postgresql
+  - mysql
+  - mongodb
+  - redis
+  - mcp
+ReleaseNotesUrl: https://github.com/sudiptacmd/kaleidb/releases/tag/v0.1.0
+ManifestType: defaultLocale
+ManifestVersion: 1.9.0

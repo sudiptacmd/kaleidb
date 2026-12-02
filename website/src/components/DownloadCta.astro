@@ -1,0 +1,12 @@
+---
+import Icons from './Icons.astro';
+import { RELEASES, REPO, url } from '../data/site';
+interface Props { demo?: boolean; github?: boolean; note?: boolean }
+const { demo = true, github = true, note = true } = Astro.props;
+---
+<div class="cta">
+  <a class="btn btn-primary" href={RELEASES} rel="noopener" data-dl><Icons name="download" /><span data-dl-label>Download Kaleidb</span></a>
+  {demo && <a class="btn" href={url('/demo/')}><Icons name="play" />Try the live demo</a>}
+  {github && <a class="btn btn-ghost" href={REPO} rel="noopener"><Icons name="github" />Star on GitHub</a>}
+</div>
+{note && <p class="cta-note"><b>Free and open source (Apache-2.0).</b> <span data-dl-note>Installers for Windows, macOS and Linux.</span> v0.1.0 pre-release, unsigned.</p>}

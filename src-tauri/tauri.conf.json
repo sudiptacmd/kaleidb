@@ -37,6 +37,24 @@
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "createUpdaterArtifacts": true,
+    "publisher": "Kaleidb",
+    "homepage": "https://github.com/sudiptacmd/kaleidb",
+    "longDescription": "Kaleidb is a fast, lightweight desktop viewer for SQL, document, key-value and vector databases, with a built-in MCP server for AI agents.",
+    "macOS": {
+      "minimumSystemVersion": "11.0"
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDlDMUQ3QUI5QUVCMjBEMkQKUldRdERiS3V1WG9kbkhYaXVObE1sa0hUdG1WdzNkNi9DUUFkSzRTTDMzTlJ0YlVDdG0vc1dpWlUK",
+      "endpoints": [
+        "https://github.com/sudiptacmd/kaleidb/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
   }
 }

@@ -1,0 +1,46 @@
+---
+import Base from '../layouts/Base.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import PageHead from '../components/PageHead.astro';
+import Shot from '../components/Shot.astro';
+import DownloadCta from '../components/DownloadCta.astro';
+import { FEATURES, url } from '../data/site';
+import { software, webPage } from '../lib/schema';
+const crumbs = [{ name: 'Features', path: '/features/' }];
+const title = 'Kaleidb features: grid, query editor, MCP, ER diagrams';
+const description = 'Every Kaleidb feature in one page: inline editing with a pending-SQL tray, query editor, visual builder, ER diagrams, charts, Redis, MongoDB, vector maps, AI and MCP.';
+const itemList = {
+  '@type': 'ItemList', name: 'Kaleidb features',
+  itemListElement: FEATURES.map((f, i) => ({ '@type': 'ListItem', position: i + 1, name: f.q, url: `https://sudiptacmd.github.io/kaleidb/features/#${f.id}` })),
+};
+---
+<Base title={title} description={description} path="/features/" crumbs={crumbs} pageType="CollectionPage" graph={[software(), itemList]}>
+  <Breadcrumbs trail={crumbs} />
+  <PageHead h1="Kaleidb features: what a fast, free database viewer can do"
+    lead="One window for SQL, document, key-value and vector databases. Each section below answers one question people ask about it."
+    answer="Kaleidb is a free, open-source desktop database viewer and editor with a virtualized data grid, a query editor, a visual query builder, ER diagrams, charts, MongoDB, Redis and vector views, AI help, and a built-in MCP server for AI agents.">
+    <nav class="toc" aria-label="Features on this page">
+      {FEATURES.map((f) => <a href={`#${f.id}`}>{f.title}</a>)}
+    </nav>
+  </PageHead>
+
+  {FEATURES.map((f, i) => (
+    <section class="feat" id={f.id} aria-labelledby={`${f.id}-h`}>
+      <div class={`wrap row ${i % 2 ? 'flip' : ''}`}>
+        <div class="row-copy">
+          <h2 id={`${f.id}-h`}>{f.q}</h2>
+          <p>{f.body}</p>
+        </div>
+        <div class="frame hoverable"><Shot name={f.shot} alt={f.alt} /></div>
+      </div>
+    </section>
+  ))}
+
+  <section class="sec" aria-labelledby="try-h">
+    <div class="wrap" style="display:grid;gap:24px">
+      <h2 id="try-h">Try Kaleidb now</h2>
+      <p class="lead">Run the real app in your browser on sample data, or <a href={url('/download/')}>download it</a> and connect your own database.</p>
+      <DownloadCta />
+    </div>
+  </section>
+</Base>

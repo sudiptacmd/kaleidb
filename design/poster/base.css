@@ -1,0 +1,21 @@
+@font-face { font-family: 'Inter'; src: url('fonts/inter-latin-wght-normal.woff2') format('woff2'); font-weight: 100 900; }
+@font-face { font-family: 'JetBrains Mono'; src: url('fonts/jetbrains-mono-latin-wght-normal.woff2') format('woff2'); font-weight: 100 800; }
+:root, [data-theme='dark'] {
+  --bg: #0e0f11; --s1: #131417; --s2: #17181c; --s3: #1d1f24; --line: #24262b; --line2: #2f3238;
+  --text: #e6e7ea; --text2: #a4a8b0; --muted: #8a8f98; --faint: #5b6069;
+  --accent: #3ddc97; --accent-soft: rgba(61,220,151,.12); --on-accent: #0e0f11;
+  --danger: #f2555a; --warning: #f5b544; --info: #7cc4ff;
+  --glow1: rgba(61,220,151,.24); --glow2: rgba(124,196,255,.07);
+  --shadow: 0 40px 90px rgba(0,0,0,.55), 0 8px 24px rgba(0,0,0,.4);
+}
+[data-theme='light'] {
+  --bg: #fbfaf7; --s1: #f3f1ec; --s2: #fff; --s3: #fff; --line: #e7e4dc; --line2: #d6d2c8;
+  --text: #1f1e1b; --text2: #4a4740; --muted: #6e6a61; --faint: #a8a49a;
+  --accent: #5b5bd6; --accent-soft: rgba(91,91,214,.1); --on-accent: #fff;
+  --danger: #d93036; --warning: #b7791f; --info: #2f6fd0;
+  --glow1: rgba(91,91,214,.16); --glow2: rgba(224,170,110,.16);
+  --shadow: 0 40px 90px rgba(60,50,30,.22), 0 8px 24px rgba(60,50,30,.12);
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { background: var(--bg); color: var(--text); font-family: 'Inter', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+.mono { font-family: 'JetBrains Mono', monospace; }

@@ -2,6 +2,7 @@
   import type { Tab } from '../state/workspace.svelte';
   import { ws } from '../state/workspace.svelte';
   import { Segmented, Select, Toggle } from '../ui';
+  import { checkForUpdates, setAutoUpdate, updater } from './updater.svelte';
 
   let { tab }: { tab: Tab } = $props();
 
@@ -33,6 +34,16 @@
       <div class="r"><div class="t"><span>Confirm writes on production</span><em>Ask before applying any change to a prod connection.</em></div>
         <Toggle label="Confirm writes on production" bind:checked={ws.settings.confirmWritesOnProd} /></div>
     </section>
+
+    {#if updater.supported}
+      <section>
+        <h2>Updates</h2>
+        <div class="r"><div class="t"><span>Kaleidb {updater.currentVersion ? 'v' + updater.currentVersion : ''}</span><em>{updater.available ? `Version ${updater.available.version} is available.` : 'Updates are signed and installed in place.'}</em></div>
+          <button class="btn" disabled={updater.checking || updater.installing} onclick={() => checkForUpdates(true)}>{updater.checking ? 'Checking' : 'Check for updates'}</button></div>
+        <div class="r"><div class="t"><span>Check automatically</span><em>Look for a new version when Kaleidb starts.</em></div>
+          <Toggle label="Check for updates automatically" checked={updater.auto} onchange={setAutoUpdate} /></div>
+      </section>
+    {/if}
 
     <section>
       <h2>AI assistant</h2>

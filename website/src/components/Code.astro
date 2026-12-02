@@ -1,0 +1,9 @@
+---
+interface Props { code: string; label?: string; copy?: boolean }
+const { code, label, copy = true } = Astro.props;
+---
+<div class="code" data-code>
+  {label && <span class="cap">{label}</span>}
+  <pre><code>{code}</code></pre>
+  {copy && <button type="button" class="btn btn-sm copy" data-copy hidden aria-label={`Copy ${label ?? 'code'}`}>Copy</button>}
+</div>

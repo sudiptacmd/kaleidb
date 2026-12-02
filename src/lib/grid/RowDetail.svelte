@@ -184,7 +184,7 @@
   .ed { width: 100%; resize: vertical; background: var(--surface-2); border: 1px solid var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); border-radius: var(--r); color: var(--text); padding: 6px 8px; outline: none; user-select: text; }
   .ed1 { width: 100%; }
   .err { color: var(--danger); font-size: var(--fs-sm); margin-top: 4px; }
-  .tree { font-size: var(--fs-mono); line-height: 1.6; }
+  .tree { font-size: var(--fs-mono); line-height: 1.6; white-space: normal; /* .fv is pre-wrap; inter-node whitespace would otherwise render as blank lines */ }
   .scroll > .tree { padding: 8px 12px; }
   .tn { display: flex; align-items: baseline; gap: 4px; white-space: nowrap; }
   .tg { width: 16px; height: 16px; padding: 0; border: 0; background: transparent; color: var(--muted); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; align-self: center; }

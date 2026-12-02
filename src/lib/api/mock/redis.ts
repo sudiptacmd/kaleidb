@@ -23,9 +23,11 @@ export function buildRedis(): RedisDb {
   put('queue:emails', 'list', Array.from({ length: 40 }, () => job(r.pick(['welcome', 'receipt', 'password_reset', 'digest']))));
   put('queue:webhooks', 'list', Array.from({ length: 15 }, () => JSON.stringify({ id: r.hex(8), url: 'https://hooks.example.com/' + r.hex(6), event: r.pick(['order.paid', 'user.created']) })));
   put('queue:dead', 'list', Array.from({ length: 3 }, () => job('welcome')));
-  const players = Array.from({ length: 50 }, () => `${slug(r.pick(FIRST)).replace(/\./g, '')}${r.int(1, 99)}`);
-  put('leaderboard:weekly', 'zset', [...new Set(players)].map((p): [string, number] => [p, r.int(100, 9800)]).sort((a, b) => a[1] - b[1]));
-  put('leaderboard:alltime', 'zset', [...new Set(players)].map((p): [string, number] => [p, r.int(5000, 250000)]).sort((a, b) => a[1] - b[1]));
+  const HANDLE_A = ['Shadow', 'Pixel', 'Nova', 'Turbo', 'Cosmic', 'Neon', 'Frost', 'Rogue', 'Blaze', 'Echo', 'Vortex', 'Lunar', 'Iron', 'Swift', 'Hyper', 'Mystic'];
+  const HANDLE_B = ['Fox', 'Wolf', 'Ninja', 'Falcon', 'Drift', 'Knight', 'Viper', 'Raven', 'Comet', 'Golem', 'Tiger', 'Pilot', 'Racer', 'Mage', 'Ghost', 'Hawk'];
+  const players = [...new Set(Array.from({ length: 80 }, () => `${r.pick(HANDLE_A)}${r.pick(HANDLE_B)}${r.bool(0.5) ? r.int(1, 99) : ''}`))].slice(0, 50);
+  put('leaderboard:weekly', 'zset', players.map((p): [string, number] => [p, r.int(100, 9800)]).sort((a, b) => a[1] - b[1]));
+  put('leaderboard:alltime', 'zset', players.map((p): [string, number] => [p, r.int(5000, 250000)]).sort((a, b) => a[1] - b[1]));
   const tags = ['javascript', 'rust', 'postgres', 'svelte', 'devops', 'ai', 'databases', 'design', 'security', 'cloud', 'testing', 'mobile', 'open-source', 'performance', 'typescript', 'kubernetes', 'redis', 'graphql', 'linux', 'career', 'data', 'ux', 'api', 'ci', 'wasm'];
   put('tags:popular', 'set', tags);
   for (let i = 0; i < 4; i++) put(`tags:user:${1001 + i}`, 'set', r.sample(tags, 5));

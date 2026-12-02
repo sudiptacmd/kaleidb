@@ -1,0 +1,131 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  test:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Linux, os: ubuntu-22.04 }
+          - { name: Windows, os: windows-latest }
+          - { name: macOS, os: macos-latest }
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: pnpm build
+
+      # Unit tests only. The #[ignore]d live tests need real servers and run in the `live` job.
+      - run: cargo test --workspace --exclude kaleidb-app
+
+      - name: Type-check the desktop app crate
+        run: cargo check -p kaleidb-app
+
+  # Live driver tests against real servers (service containers are free on standard runners).
+  # Host ports match scripts/testdb/env.sh so the seed script and test env names work unchanged.
+  live:
+    name: Live databases
+    runs-on: ubuntu-22.04
+    # Flip to false once this job has been green for a while, to make it a required signal.
+    continue-on-error: true
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: kaleidb
+          POSTGRES_PASSWORD: kaleidb
+          POSTGRES_DB: kaleidb
+        ports: ["55432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U kaleidb" --health-interval 5s --health-timeout 5s --health-retries 20
+      mariadb:
+        image: mariadb:11
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_USER: kaleidb
+          MARIADB_PASSWORD: kaleidb
+          MARIADB_DATABASE: kaleidb
+        ports: ["53306:3306"]
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized" --health-interval 5s --health-timeout 5s --health-retries 20
+      mongo:
+        image: mongo:7
+        ports: ["57017:27017"]
+      valkey:
+        image: valkey/valkey:8
+        ports: ["56379:6379"]
+        options: >-
+          --health-cmd "valkey-cli ping" --health-interval 5s --health-timeout 5s --health-retries 20
+      qdrant:
+        image: qdrant/qdrant
+        ports: ["56333:6333", "56334:6334"]
+      chroma:
+        image: chromadb/chroma
+        ports: ["58000:8000"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install database clients
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends postgresql-client mariadb-client redis-tools
+          sudo npm install -g mongosh
+
+      - name: Wait for the servers
+        run: |
+          for port in 55432 53306 57017 56379 56333 58000; do
+            for i in $(seq 1 60); do
+              (exec 3<>/dev/tcp/127.0.0.1/$port) 2>/dev/null && break
+              sleep 2
+            done
+            (exec 3<>/dev/tcp/127.0.0.1/$port) 2>/dev/null || { echo "port $port never opened"; exit 1; }
+          done
+
+      - name: Seed test data
+        run: bash scripts/testdb/seed.sh
+
+      - name: Run live tests
+        run: |
+          . scripts/testdb/env.sh
+          cargo test -p kaleidb-core -- --ignored --test-threads=2

@@ -1,0 +1,15 @@
+---
+import Icons from './Icons.astro';
+import Shot from './Shot.astro';
+import { url } from '../data/site';
+const src = url('/demo/app/');
+---
+<div class="frame">
+  <div class="demo-box" data-demo data-src={src}>
+    <a class="demo-poster" href={url('/demo/')} data-demo-start aria-label="Start the live demo">
+      <Shot name="04-query-editor" widths={[800, 1200, 1600]} sizes="(min-width: 1240px) 1180px, 92vw"
+        alt="The Kaleidb app open on a sample database: schema tree on the left, a SQL query with autocomplete and its result grid" />
+      <span class="btn btn-primary play"><Icons name="play" />Start the live demo</span>
+    </a>
+  </div>
+</div>

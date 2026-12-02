@@ -27,3 +27,4 @@ src-tauri/gen/
 .taste-skill/
 design/icon-candidates/
 .qdrant-initialized
+src-tauri/binaries/

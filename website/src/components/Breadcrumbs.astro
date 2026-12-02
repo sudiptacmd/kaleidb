@@ -1,0 +1,13 @@
+---
+import { url } from '../data/site';
+interface Props { trail: { name: string; path: string }[] }
+const { trail } = Astro.props;
+const all = [{ name: 'Kaleidb', path: '/' }, ...trail];
+---
+<nav class="crumbs wrap" aria-label="Breadcrumb">
+  <ol>
+    {all.map((c, i) => (
+      <li>{i < all.length - 1 ? <a href={url(c.path)}>{c.name}</a> : <span aria-current="page">{c.name}</span>}</li>
+    ))}
+  </ol>
+</nav>

@@ -1,0 +1,81 @@
+---
+import '../styles/global.css';
+import interUrl from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
+import monoUrl from '@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2?url';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { ORIGIN, NAME, abs, url } from '../data/site';
+import { ids, person, website, webPage, breadcrumbs } from '../lib/schema';
+
+interface Props {
+  title: string;            // full <title>, <= 60 chars
+  description: string;      // <= 155 chars
+  path: string;             // e.g. '/features/'
+  crumbs?: { name: string; path: string }[];
+  graph?: Record<string, unknown>[];
+  pageType?: string;
+  noindex?: boolean;
+  preload?: { href: string; srcset: string; sizes: string; media?: string }[];
+  bare?: boolean;           // no header/footer (demo wrapper)
+  ogType?: 'website' | 'article';
+}
+const { title, description, path, crumbs, graph = [], pageType = 'WebPage', noindex = false, preload = [], bare = false, ogType = 'website' } = Astro.props;
+const canonical = abs(path);
+const og = `${ORIGIN}/social-preview.jpg`;
+const jsonld = {
+  '@context': 'https://schema.org',
+  '@graph': [person, website, webPage(path, title, description, pageType), ...(crumbs ? [breadcrumbs(crumbs)] : []), ...graph],
+};
+const fontFace = `@font-face{font-family:'Inter Variable';font-style:normal;font-display:swap;font-weight:100 900;src:url(${interUrl}) format('woff2-variations')}
+@font-face{font-family:'JetBrains Mono Variable';font-style:normal;font-display:swap;font-weight:100 800;src:url(${monoUrl}) format('woff2-variations')}`;
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{title}</title>
+  <meta name="description" content={description} />
+  <link rel="canonical" href={canonical} />
+  <meta name="robots" content={noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'} />
+  <meta name="author" content="Sudipta Goswami" />
+  <meta name="theme-color" content="#0E0F11" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#FBFAF7" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="dark light" />
+  <link rel="icon" type="image/png" sizes="32x32" href={url('/favicon-32.png')} />
+  <link rel="apple-touch-icon" href={url('/apple-touch-icon.png')} />
+  <link rel="manifest" href={url('/manifest.webmanifest')} />
+  <link rel="alternate" type="application/rss+xml" title="Kaleidb changelog" href={url('/rss.xml')} />
+  <link rel="sitemap" href={url('/sitemap-index.xml')} />
+  <link rel="alternate" type="text/plain" title="llms.txt" href={url('/llms.txt')} />
+  <link rel="preload" href={interUrl} as="font" type="font/woff2" crossorigin />
+  <meta property="og:site_name" content={NAME} />
+  <meta property="og:type" content={ogType} />
+  <meta property="og:title" content={title} />
+  <meta property="og:description" content={description} />
+  <meta property="og:url" content={canonical} />
+  <meta property="og:image" content={og} />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Kaleidb, a fast free database viewer, showing a data grid in the Graphite dark theme" />
+  <meta property="og:locale" content="en_US" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content={title} />
+  <meta name="twitter:description" content={description} />
+  <meta name="twitter:image" content={og} />
+  <meta name="twitter:image:alt" content="Kaleidb, a fast free database viewer, showing a data grid in the Graphite dark theme" />
+  {preload.map((p) => <link rel="preload" as="image" href={p.href} imagesrcset={p.srcset} imagesizes={p.sizes} media={p.media} fetchpriority="high" />)}
+  <style set:html={fontFace}></style>
+  <script is:inline>
+    try { var t = localStorage.getItem('kaleidb-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+  <script type="application/ld+json" set:html={JSON.stringify(jsonld)}></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  {!bare && <Header path={path} />}
+  <main id="main"><slot /></main>
+  {!bare && <Footer />}
+  <script src="../scripts/site.ts"></script>
+</body>
+</html>

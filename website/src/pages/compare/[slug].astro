@@ -1,0 +1,68 @@
+---
+import Base from '../../layouts/Base.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import PageHead from '../../components/PageHead.astro';
+import Faq from '../../components/Faq.astro';
+import DownloadCta from '../../components/DownloadCta.astro';
+import { COMPARISONS, ASOF } from '../../data/compare';
+import { url } from '../../data/site';
+import { software, faqPage } from '../../lib/schema';
+export function getStaticPaths() { return COMPARISONS.map((c) => ({ params: { slug: c.slug }, props: { c } })); }
+const { c } = Astro.props;
+const crumbs = [{ name: `Kaleidb vs ${c.name}`, path: `/compare/${c.slug}/` }];
+const faq = [
+  { q: `What is the difference between Kaleidb and ${c.name}?`, a: c.answer },
+  ...c.faq,
+];
+---
+<Base title={c.title} description={c.description} path={`/compare/${c.slug}/`} crumbs={crumbs} graph={[software(), faqPage(faq)]}>
+  <Breadcrumbs trail={crumbs} />
+  <PageHead h1={c.h1} lead={`A factual side-by-side as of ${ASOF}. Information about ${c.name} comes from its public website; please verify details with ${c.vendor} before deciding.`} answer={c.answer} />
+
+  <section class="sec" style="border-top:0;padding-top:0" aria-labelledby="t-h">
+    <div class="wrap">
+      <h2 id="t-h" class="sr">Feature comparison</h2>
+      <div class="tbl-wrap"><table>
+        <caption>Kaleidb v0.1.0 versus {c.name}, at the time of writing ({ASOF}). Check <a href={c.vendorUrl} rel="noopener">{c.vendor}</a> for current details.</caption>
+        <thead><tr><th scope="col"><span class="sr">Feature</span></th><th scope="col" class="us">Kaleidb</th><th scope="col">{c.name}</th></tr></thead>
+        <tbody>
+          {c.rows.map((r) => (
+            <tr><th scope="row">{r.k}</th><td class={`us ${r.us_s ?? ''}`}>{r.us}</td><td class={r.them_s ?? ''}>{r.them}</td></tr>
+          ))}
+        </tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="better-h">
+    <div class="wrap row" style="align-items:start">
+      <div class="row-copy">
+        <h2 id="better-h">Where {c.name} is stronger</h2>
+        <ul class="tick">{c.themBetter.map((t) => <li>{t}</li>)}</ul>
+        <h3 style="margin-top:12px">Choose {c.name} if</h3>
+        <p>{c.chooseThem}</p>
+      </div>
+      <div class="row-copy">
+        <h2>Where Kaleidb is stronger</h2>
+        <ul class="tick">{c.usBetter.map((t) => <li>{t}</li>)}</ul>
+        <h3 style="margin-top:12px">Choose Kaleidb if</h3>
+        <p>{c.chooseUs}</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="faq-h">
+    <div class="wrap">
+      <div class="sec-head"><h2 id="faq-h">Kaleidb and {c.name}: common questions</h2></div>
+      <Faq items={faq} />
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="try-h">
+    <div class="wrap" style="display:grid;gap:24px">
+      <h2 id="try-h">See for yourself</h2>
+      <p class="lead">The live demo runs the real Kaleidb app in your browser. Other comparisons: {COMPARISONS.filter((x) => x.slug !== c.slug).map((x, i) => <>{i ? ', ' : ''}<a href={url(`/compare/${x.slug}/`)}>Kaleidb vs {x.name}</a></>)}.</p>
+      <DownloadCta />
+    </div>
+  </section>
+</Base>

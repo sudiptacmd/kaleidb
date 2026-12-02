@@ -1,0 +1,28 @@
+---
+import Base from '../layouts/Base.astro';
+import Icons from '../components/Icons.astro';
+import { RELEASES, url } from '../data/site';
+import { software } from '../lib/schema';
+const title = 'Kaleidb live demo: try the database viewer in your browser';
+const description = 'Run the real Kaleidb database viewer in your browser on sample data: browse tables, edit cells, run SQL, open ER diagrams, Redis keys and vector maps. Nothing is uploaded.';
+---
+<Base title={title} description={description} path="/demo/" bare graph={[software()]} crumbs={[{ name: 'Live demo', path: '/demo/' }]}>
+  <div class="demo-page">
+    <div class="demo-bar">
+      <a class="brand" href={url('/')} aria-label="Kaleidb home"><img src={url('/icons/logo-96.webp')} width="26" height="26" alt="" /></a>
+      <p class="msg"><b>Live demo.</b> <span class="long">Data is fake and stays in your browser. It resets when you reload.</span></p>
+      <div class="sp">
+        <a class="btn btn-sm hide-xs" href={url('/')}>Back to site</a>
+        <a class="btn btn-sm btn-primary" href={RELEASES} rel="noopener"><Icons name="download" /><span data-dl-label>Download Kaleidb</span></a>
+      </div>
+    </div>
+    <div class="demo-scroll">
+      <iframe src={url('/demo/app/')} title="Kaleidb live demo: the real app running in your browser on sample data" allow="clipboard-read; clipboard-write"></iframe>
+    </div>
+  </div>
+  <noscript><div class="wrap" style="padding-block:40px"><h1>Kaleidb live demo</h1><p>The live demo needs JavaScript. Without it, you can <a href={url('/features/')}>read about the features</a> or <a href={url('/download/')}>download Kaleidb</a>.</p></div></noscript>
+  <div class="wrap sr">
+    <h1>Kaleidb live demo: try the database viewer in your browser</h1>
+    <p>This page runs the real Kaleidb interface on a built-in sample dataset: a Postgres database with prod and staging connections, MySQL, SQLite, MongoDB, Redis and Qdrant. Edits and queries never leave your browser.</p>
+  </div>
+</Base>

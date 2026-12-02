@@ -1,0 +1,222 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=1600">
+<title>Kaleidb feature poster</title>
+<link rel="stylesheet" href="base.css">
+<style>
+  body { width: 1600px; padding: 0 80px 56px; position: relative; overflow-x: hidden; }
+  .bgglow { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; z-index: 0; pointer-events: none;
+    background: radial-gradient(700px 420px at 15% 0, var(--glow1), transparent 70%), radial-gradient(600px 420px at 95% 30%, var(--glow2), transparent 70%); }
+  main { position: relative; z-index: 1; }
+  header { padding: 56px 0 44px; display: grid; grid-template-columns: 1fr 720px; gap: 56px; align-items: center; }
+  .hl { display: flex; flex-direction: column; gap: 26px; align-items: flex-start; }
+  .brand { display: flex; align-items: center; gap: 16px; }
+  .brand img { width: 56px; height: 56px; }
+  .brand b { font-size: 28px; font-weight: 600; letter-spacing: -.02em; }
+  .brand span { font-size: 12px; font-weight: 500; color: var(--muted); border: 1px solid var(--line2); padding: 3px 8px; border-radius: 6px; margin-left: 4px; }
+  h1 { font-size: 60px; line-height: 1.04; letter-spacing: -.035em; font-weight: 500; max-width: 700px; }
+  h1 em { font-style: normal; color: var(--accent); }
+  .sub { font-size: 18px; line-height: 1.55; color: var(--text2); max-width: 640px; }
+  .kb { display: flex; gap: 10px; flex-wrap: wrap; }
+  .kb span { font-size: 13px; color: var(--text2); padding: 5px 10px; border-radius: 6px; border: 1px solid var(--line2); background: var(--s1); display: inline-flex; gap: 8px; align-items: center; }
+  .kb kbd { font: 500 11px 'JetBrains Mono', monospace; color: var(--text); background: var(--s3); border: 1px solid var(--line2); border-radius: 4px; padding: 1px 5px; }
+
+  .window { border-radius: 14px; overflow: hidden; background: var(--s1); box-shadow: var(--shadow), 0 0 0 1px var(--line2); }
+  .window .vp { height: 400px; position: relative; overflow: hidden; }
+  .window .vp img { width: 720px; }
+  .window .bar { height: 32px; border-bottom: 1px solid var(--line); display: flex; align-items: center; padding: 0 14px; position: relative; }
+  .window .dots { display: flex; gap: 7px; } .window .dots i { width: 11px; height: 11px; border-radius: 50%; }
+  .window .dots i:nth-child(1) { background: #ff5f57 } .window .dots i:nth-child(2) { background: #febc2e } .window .dots i:nth-child(3) { background: #28c840 }
+  .window .t { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px; font-weight: 500; color: var(--muted); }
+  .window img { display: block; width: 100%; }
+
+  .eyebrow { font-size: 12px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: 16px; }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+  .tile { background: var(--s1); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; }
+  .tile.s2 { grid-column: span 2; } .tile.s4 { grid-column: span 4; }
+  .shot { position: relative; height: 230px; overflow: hidden; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .shot.tall { height: 250px; }
+  .shot img { position: absolute; max-width: none; display: block; }
+  .shot.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--line); }
+  .shot.pair > div { position: relative; overflow: hidden; background: var(--bg); }
+  .body { padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 6px; }
+  .body h3 { font-size: 18px; font-weight: 500; letter-spacing: -.01em; }
+  .body p { font-size: 14px; line-height: 1.5; color: var(--muted); }
+  .ico { width: 26px; height: 26px; border-radius: 7px; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; margin-bottom: 8px; }
+  .ico svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* engines tile */
+  .engines { display: grid; grid-template-columns: 560px 1fr; }
+  .engines .left { padding: 28px 28px 28px; display: flex; flex-direction: column; gap: 10px; }
+  .engines h3 { font-size: 24px; font-weight: 500; letter-spacing: -.02em; }
+  .engines p { font-size: 14px; line-height: 1.5; color: var(--muted); }
+  .chips { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .chip { white-space: nowrap; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line2); border-radius: 8px; background: var(--s2); font-size: 13px; font-weight: 500; }
+  .chip i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  .chip small { display: none; }
+  .engines .shot { height: 100%; min-height: 340px; border-bottom: 0; border-left: 1px solid var(--line); }
+
+  /* designed (non-screenshot) panels */
+  .panel { height: 230px; border-bottom: 1px solid var(--line); background: var(--bg); padding: 18px; display: flex; flex-direction: column; gap: 10px; justify-content: center; }
+  .prompt { font-size: 12.5px; padding: 9px 11px; border: 1px solid var(--line2); border-radius: 8px; background: var(--s2); color: var(--text); display: flex; gap: 8px; align-items: center; }
+  .prompt svg { width: 14px; height: 14px; stroke: var(--accent); fill: none; stroke-width: 1.75; flex: none; }
+  .code { font: 12px/1.6 'JetBrains Mono', monospace; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--s1); color: var(--text); }
+  .code .k { color: #c792ea } .code .f { color: #82aaff } .code .s { color: #e6c07b } .code .n { color: #7cc4ff }
+  [data-theme=light] .code .k { color: #8e44ad } [data-theme=light] .code .f { color: #2563eb } [data-theme=light] .code .s { color: #9a5b13 } [data-theme=light] .code .n { color: #2f6fd0 }
+  .prov { display: flex; gap: 6px; flex-wrap: wrap; }
+  .prov span { font-size: 11.5px; padding: 3px 8px; border: 1px solid var(--line2); border-radius: 999px; color: var(--text2); background: var(--s2); }
+  .big { font-size: 56px; font-weight: 500; letter-spacing: -.04em; line-height: 1; }
+  .big em { font-style: normal; color: var(--accent); }
+  .lbl { font-size: 13px; color: var(--muted); }
+  .os { display: flex; gap: 6px; } .os span { font-size: 12px; padding: 4px 9px; border: 1px solid var(--line2); border-radius: 6px; background: var(--s2); color: var(--text2); }
+  .levels { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .levels div { font-size: 11.5px; text-align: center; padding: 7px 4px; border: 1px solid var(--line2); border-radius: 6px; background: var(--s2); color: var(--text2); }
+  .levels div.on { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+
+  /* why switch */
+  .why { margin-top: 44px; }
+  .why h2 { font-size: 34px; font-weight: 500; letter-spacing: -.03em; margin-bottom: 24px; }
+  .why .row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+  .card { border: 1px solid var(--line); border-radius: 14px; background: var(--s1); padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+  .before, .after { font-size: 13.5px; line-height: 1.45; }
+  .before { color: var(--muted); min-height: 62px; } .after { color: var(--text); }
+  .tag { display: block; font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; font-weight: 500; margin-bottom: 4px; color: var(--faint); }
+  .after .tag { color: var(--accent); }
+  .arrow { color: var(--faint); font-size: 18px; line-height: 1; }
+  footer { margin-top: 44px; padding-top: 24px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: 13px; }
+  footer .brand img { width: 28px; height: 28px; } footer .brand b { font-size: 16px; }
+</style></head><body>
+<div class="bgglow"></div>
+<main>
+<header>
+  <div class="hl">
+    <div class="brand"><img src="../icon.png" alt=""><b>Kaleidb</b><span>Open source</span></div>
+    <h1>See every database you use, <em>in one fast window.</em></h1>
+    <p class="sub">A free, native database viewer for SQL, document, key-value and vector stores. Paste a connection URL and you are looking at data in seconds. Edit with a safety net, query by typing or clicking, and let AI agents help under rules you set.</p>
+    <div class="kb"><span>Command palette <kbd>Ctrl K</kbd></span><span>Go to table <kbd>Ctrl P</kbd></span><span>New query <kbd>Ctrl T</kbd></span><span>Run <kbd>Ctrl ↵</kbd></span></div>
+  </div>
+  <div class="window"><div class="bar"><div class="dots"><i></i><i></i><i></i></div><div class="t">Kaleidb</div></div><div class="vp"><img src="../../docs/assets/screenshots/dark/02-table-grid.png" alt=""></div></div>
+</header>
+
+<div class="eyebrow">Everything in one place</div>
+<div class="grid" id="grid">
+  <section class="tile s4 engines">
+    <div class="left">
+      <div class="ico"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg></div>
+      <h3>Every database in one window</h3>
+      <p>Eight engines, built-in drivers, no downloads. Paste a URL and the form fills itself in.</p>
+      <div class="chips">
+        <div class="chip"><i style="background:#4F8EF7"></i>PostgreSQL<small>SQL</small></div>
+        <div class="chip"><i style="background:#F29111"></i>MySQL<small>SQL</small></div>
+        <div class="chip"><i style="background:#F29111"></i>MariaDB<small>SQL</small></div>
+        <div class="chip"><i style="background:#9AA4B2"></i>SQLite<small>SQL</small></div>
+        <div class="chip"><i style="background:#3FB950"></i>MongoDB<small>Document</small></div>
+        <div class="chip"><i style="background:#F25C54"></i>Redis / Valkey<small>Key-value</small></div>
+        <div class="chip"><i style="background:#A78BFA"></i>Qdrant<small>Vector</small></div>
+        <div class="chip"><i style="background:#F472B6"></i>Chroma<small>Vector</small></div>
+      </div>
+    </div>
+    <div class="shot" data-shot="12-connection-dialog" data-x="410" data-y="100" data-w="800"></div>
+  </section>
+  <section class="tile s2">
+    <div class="shot" data-shot="02-table-grid" data-x="250" data-y="120" data-w="705"></div>
+    <div class="body"><h3>Buttery data grid</h3><p>Virtualized rows stay smooth at 100k+ records. Type-aware cells, row detail drawer, sort, filter and export.</p></div>
+  </section>
+  <section class="tile">
+    <div class="shot" data-shot="03-inline-edit-pending" data-x="250" data-y="682" data-w="520"></div>
+    <div class="body"><h3>Edit safely</h3><p>Edits collect in a pending tray with the exact SQL, undo and redo. Nothing runs until you apply.</p></div>
+  </section>
+  <section class="tile">
+    <div class="panel">
+      <div class="prompt"><svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>Revenue by country, top 5</div>
+      <div class="code"><span class="k">SELECT</span> u.country, <span class="f">sum</span>(o.total)<br><span class="k">FROM</span> orders o <span class="k">JOIN</span> users u …<br><span class="k">ORDER BY</span> 2 <span class="k">DESC LIMIT</span> <span class="n">5</span>;</div>
+      <div class="prov"><span>Anthropic</span><span>OpenAI</span><span>Gemini</span><span>Ollama (local)</span></div>
+    </div>
+    <div class="body"><h3>Ask AI</h3><p>Plain language to SQL, explain this query, fix this error. Bring your own key, or stay fully local.</p></div>
+  </section>
+  <section class="tile s2">
+    <div class="shot pair"><div data-shot="04-query-editor" data-x="255" data-y="80" data-w="450"></div><div data-shot="07-query-builder" data-x="255" data-y="90" data-w="450"></div></div>
+    <div class="body"><h3>Query by typing or clicking</h3><p>A schema-aware SQL editor with results below, or a visual builder with one-click joins from foreign keys, filters and a live SQL preview.</p></div>
+  </section>
+  <section class="tile">
+    <div class="shot" data-shot="13-mcp" data-x="560" data-y="205" data-w="520"></div>
+    <div class="body"><h3>Built-in MCP server</h3><p>Agents read and edit your data under your rules, per connection.</p>
+      <div class="levels" style="margin-top:8px"><div>Off</div><div>Read</div><div class="on">Approve</div><div>Write</div></div></div>
+  </section>
+  <section class="tile">
+    <div class="shot" data-shot="06-er-diagram" data-x="815" data-y="205" data-w="560"></div>
+    <div class="body"><h3>ER diagrams</h3><p>Auto-laid-out schemas. Select a table to light up its relations, export to SVG, PNG or Mermaid.</p></div>
+  </section>
+  <section class="tile">
+    <div class="shot" data-shot="05-chart" data-x="250" data-y="100" data-w="1350"></div>
+    <div class="body"><h3>Charts and dashboards</h3><p>Turn any table or result into a bar, line or area chart, then pin it to a workbook.</p></div>
+  </section>
+  <section class="tile">
+    <div class="shot" data-shot="14-prod-safety" data-x="500" data-y="0" data-w="560"></div>
+    <div class="body"><h3>Prod safety</h3><p>Color-coded environments, read-only prod by default, and a guard on DELETE or UPDATE without WHERE.</p></div>
+  </section>
+  <section class="tile">
+    <div class="shot" data-shot="09-redis-key" data-x="250" data-y="40" data-w="700"></div>
+    <div class="body"><h3>Redis key browser</h3><p>Scan, filter by type, and edit strings, hashes, lists, sets and sorted sets with a built-in console.</p></div>
+  </section>
+  <section class="tile">
+    <div class="shot" data-shot="10-vector-map" data-x="1000" data-y="90" data-w="600"></div>
+    <div class="body"><h3>Vector map and similarity</h3><p>See your embeddings in 2D, pick a point, find its nearest neighbours.</p></div>
+  </section>
+  <section class="tile">
+    <div class="shot" data-shot="11-command-palette" data-x="470" data-y="100" data-w="660"></div>
+    <div class="body"><h3>Command palette</h3><p>Every action, table and saved query is one <span class="mono" style="font-size:12px">Ctrl K</span> away.</p></div>
+  </section>
+  <section class="tile">
+    <div class="panel" style="gap:14px">
+      <div class="big">~10<em> MB</em></div>
+      <div class="lbl">Tauri and a Rust core in a native webview. Starts instantly, light on memory.</div>
+      <div class="os"><span>macOS</span><span>Windows</span><span>Linux</span></div>
+    </div>
+    <div class="body"><h3>Native and tiny</h3><p>No bundled browser, no JVM. Drivers are compiled in.</p></div>
+  </section>
+  <section class="tile s2">
+    <div class="panel" style="gap:14px">
+      <div class="big mono" style="font-size:40px;letter-spacing:-.04em">Apache<em>-2.0</em></div>
+      <div class="lbl">Every engine is free. No paid editions for NoSQL, no accounts, no telemetry required.</div>
+      <div class="os"><span>SQL</span><span>Document</span><span>Key-value</span><span>Vector</span><span>MCP server</span></div>
+    </div>
+    <div class="body"><h3>Free and open source</h3><p>Read it, build it, fork it.</p></div>
+  </section>
+
+
+
+
+
+
+</div>
+
+<section class="why">
+  <div class="eyebrow">Why switch from heavy DB tools</div>
+  <h2>Less to install. Less to lose. Less to fear.</h2>
+  <div class="row">
+    <div class="card"><div class="before"><span class="tag">Before</span>A heavy Java or Electron app with a slow cold start.</div><div class="arrow">↓</div><div class="after"><span class="tag">With Kaleidb</span>A Rust core in a native webview that opens instantly.</div></div>
+    <div class="card"><div class="before"><span class="tag">Before</span>Driver downloads and a long connection form.</div><div class="arrow">↓</div><div class="after"><span class="tag">With Kaleidb</span>Drivers built in. Paste a URL and the form fills itself in.</div></div>
+    <div class="card"><div class="before"><span class="tag">Before</span>Edits that are easy to lose, plus hidden transactions.</div><div class="arrow">↓</div><div class="after"><span class="tag">With Kaleidb</span>A pending tray shows the exact SQL, with undo and redo.</div></div>
+    <div class="card"><div class="before"><span class="tag">Before</span>One slip runs a destructive query on prod.</div><div class="arrow">↓</div><div class="after"><span class="tag">With Kaleidb</span>Read-only prod and a confirmation for risky statements.</div></div>
+  </div>
+</section>
+
+<footer>
+  <div class="brand"><img src="../icon.png" alt=""><b>Kaleidb</b></div>
+  <div>Free and open source · Apache-2.0 · macOS, Windows, Linux</div>
+</footer>
+</main>
+<script>
+  const theme = new URLSearchParams(location.search).get('theme') || 'dark';
+  document.documentElement.dataset.theme = theme;
+  document.querySelectorAll('[data-shot]').forEach((el) => {
+    const img = new Image();
+    img.src = `../../docs/assets/screenshots/${theme}/${el.dataset.shot}.png`;
+    el.appendChild(img);
+    const place = () => {
+      const w = el.clientWidth, s = w / +el.dataset.w;
+      img.style.width = 1600 * s + 'px'; img.style.left = -el.dataset.x * s + 'px'; img.style.top = -el.dataset.y * s + 'px';
+    };
+    place(); addEventListener('load', place);
+  });
+</script>
+</body></html>

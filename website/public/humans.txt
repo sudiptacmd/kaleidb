@@ -1,0 +1,8 @@
+/* TEAM */
+Author: Sudipta Goswami
+GitHub: https://github.com/sudiptacmd
+
+/* SITE */
+Software: Kaleidb (https://github.com/sudiptacmd/kaleidb)
+Built with: Astro, Svelte, Tauri, Rust
+License: Apache-2.0

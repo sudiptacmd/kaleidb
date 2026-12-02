@@ -1,0 +1,10 @@
+---
+import Base from '../layouts/Base.astro';
+import { url } from '../data/site';
+---
+<Base title="Page not found | Kaleidb" description="This page does not exist. Go back to the Kaleidb home page, the features or the download page." path="/404/" noindex>
+  <div class="notfound wrap">
+    <h1>That page does not exist</h1>
+    <p class="lead">The link may be old. Try the <a href={url('/')}>home page</a>, the <a href={url('/features/')}>features</a>, the <a href={url('/demo/')}>live demo</a> or the <a href={url('/download/')}>download page</a>.</p>
+  </div>
+</Base>

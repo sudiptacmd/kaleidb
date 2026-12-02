@@ -1,0 +1,201 @@
+---
+import Base from '../layouts/Base.astro';
+import Shot from '../components/Shot.astro';
+import Faq from '../components/Faq.astro';
+import Code from '../components/Code.astro';
+import Icons from '../components/Icons.astro';
+import DownloadCta from '../components/DownloadCta.astro';
+import DemoEmbed from '../components/DemoEmbed.astro';
+import { ENGINES, FAQ, KEY_FACTS, MCP_SNIPPETS, TAGLINE, DESCRIPTION, RELEASES, REPO, brew, scoop, url } from '../data/site';
+import { software, faqPage } from '../lib/schema';
+import { shotMeta, resolve } from '../lib/shots';
+
+const hw = [480, 800, 1200, 1600, 2000];
+const sizes = '(min-width: 1240px) 1180px, 92vw';
+const hd = await resolve(shotMeta('hero', 'dark'), hw);
+const hl = await resolve(shotMeta('hero', 'light'), hw);
+const preload = [
+  hd && { href: hd.src, srcset: hd.srcset, sizes, media: hl ? '(prefers-color-scheme: dark)' : undefined },
+  hl && { href: hl.src, srcset: hl.srcset, sizes, media: '(prefers-color-scheme: light)' },
+].filter(Boolean) as any[];
+const title = 'Kaleidb: free, fast database viewer for SQL, NoSQL and Redis';
+---
+<Base title={title} description={DESCRIPTION} path="/" graph={[software(), faqPage(FAQ)]} preload={preload}>
+  <section class="hero" aria-labelledby="h1">
+    <div class="wrap">
+      <div class="hero-copy">
+        <h1 id="h1">{TAGLINE}</h1>
+        <p class="lead">Kaleidb opens PostgreSQL, MySQL, MariaDB, SQLite, MongoDB, Redis, Qdrant and Chroma in one quick native window, and lets AI agents work with them under rules you set. Open source, Apache-2.0.</p>
+        <DownloadCta />
+      </div>
+      <div class="hero-shot">
+        <div class="frame">
+          <Shot name="hero" eager widths={hw} sizes={sizes}
+            alt="Kaleidb database viewer in the Graphite dark theme: schema tree, an orders table grid with a pending-changes SQL tray, and tabs for a query and an ER diagram" />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="facts-h">
+    <div class="wrap">
+      <div class="sec-head"><h2 id="facts-h">Kaleidb at a glance</h2></div>
+      <dl class="facts">
+        {KEY_FACTS.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}
+      </dl>
+    </div>
+  </section>
+
+  <section class="sec" id="demo" aria-labelledby="demo-h">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2 id="demo-h">Try the real app in your browser</h2>
+        <p class="lead">This is the actual Kaleidb interface running on sample data: open a table, edit a cell, run a query, press <kbd>Ctrl</kbd> <kbd>K</kbd>. Nothing leaves your browser.</p>
+      </div>
+      <DemoEmbed />
+      <p class="demo-actions"><a href={url('/demo/')}>Open the demo full screen</a><span>Best on a desktop screen. Data is fake and resets when you reload.</span></p>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="edit-h">
+    <div class="wrap row">
+      <div class="row-copy">
+        <h2 id="edit-h">Edit rows without fear</h2>
+        <p>Double-click a cell and type. Nothing touches the database until you review the exact SQL in the pending-changes tray, with undo and redo. Production connections are read-only by default, and a DELETE without WHERE asks first.</p>
+        <a class="more" href={url('/features/#edit')}>How editing works</a>
+      </div>
+      <div class="frame hoverable"><Shot name="03-inline-edit-pending" alt="Kaleidb data grid with an edited cell highlighted and the pending-changes tray listing the generated UPDATE statement" /></div>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="query-h">
+    <div class="wrap row flip">
+      <div class="row-copy">
+        <h2 id="query-h">Type a query, or click one together</h2>
+        <p>A fast editor with schema-aware autocomplete, EXPLAIN plans, history and a saved SQL book. Prefer clicking? The visual builder adds filter chips and joins related tables from foreign keys in one click.</p>
+        <ul class="tick"><li>Ask AI writes, explains and fixes SQL with your own key or a local model</li><li>Any result becomes a chart or a workbook card</li></ul>
+        <a class="more" href={url('/features/#query')}>See the query tools</a>
+      </div>
+      <div class="frame hoverable"><Shot name="04-query-editor" alt="Kaleidb query editor with an autocomplete popup suggesting table columns, and the result grid underneath" /></div>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="nosql-h">
+    <div class="wrap row">
+      <div class="row-copy">
+        <h2 id="nosql-h">Documents, keys and vectors, not only tables</h2>
+        <p>MongoDB opens as a document tree. Redis gets a key browser with type-aware editors and a console. Qdrant and Chroma collections appear as a 2D map with similarity search. All of it is free, in the same window.</p>
+        <a class="more" href={url('/features/#vector')}>Vector and NoSQL views</a>
+      </div>
+      <div class="frame hoverable"><Shot name="10-vector-map" alt="Kaleidb vector collection drawn as a 2D map of embedding points with a similarity search panel" /></div>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="see-h">
+    <div class="wrap row flip">
+      <div class="row-copy">
+        <h2 id="see-h">See the shape of your data</h2>
+        <p>Auto-laid-out ER diagrams come straight from the live schema. Switch any result to a chart in one click, then pin it to a workbook to keep a small dashboard of saved queries.</p>
+        <a class="more" href={url('/features/#er')}>ER diagrams and charts</a>
+      </div>
+      <div class="frame hoverable"><Shot name="06-er-diagram" alt="Kaleidb ER diagram showing tables connected by foreign-key lines" /></div>
+    </div>
+  </section>
+
+  <section class="sec" id="engines" aria-labelledby="engines-h">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2 id="engines-h">What databases does Kaleidb support?</h2>
+        <p class="lead">Eight engines today, with drivers built in. SQL Server, DuckDB and ClickHouse are planned.</p>
+      </div>
+      <ul class="engines">
+        {ENGINES.map((e) => (
+          <li><span class="nm"><span class="dot" style={`background:${e.color}`} aria-hidden="true"></span>{e.name}</span><span class="grp">{e.group}</span><p>{e.note}</p></li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section class="sec" id="mcp" aria-labelledby="mcp-h">
+    <div class="wrap row flip">
+      <div class="row-copy">
+        <h2 id="mcp-h">Let AI agents use your databases, on your terms</h2>
+        <p>Kaleidb includes an MCP server, so Claude Code, Claude Desktop, Cursor and opencode can browse schemas and run queries on your saved connections. Set each one to off, read, approve or write. In approve mode a write waits for your click.</p>
+        <Code label="Claude Code" code={MCP_SNIPPETS.claudeCode} />
+        <a class="more" href={url('/mcp/')}>Set up MCP for your agent</a>
+      </div>
+      <div class="frame hoverable"><Shot name="13-mcp" alt="Kaleidb MCP tab listing connections with AI access set to off, read, approve or write" /></div>
+    </div>
+  </section>
+
+  <section class="sec" id="safety" aria-labelledby="safe-h">
+    <div class="wrap row">
+      <div class="row-copy">
+        <h2 id="safe-h">Safe enough to point at production</h2>
+        <ul class="tick">
+          <li>Environments are color-coded, and prod shows a red strip across the workspace</li>
+          <li>Prod is read-only by default</li>
+          <li>DELETE or UPDATE without WHERE needs explicit confirmation</li>
+          <li>Every long query can be cancelled</li>
+          <li>No telemetry. Passwords live in your OS keychain</li>
+        </ul>
+        <a class="more" href={url('/features/#safety')}>How production safety works</a>
+      </div>
+      <div class="frame hoverable"><Shot name="14-prod-safety" alt="Kaleidb on a production connection with a red top strip and a confirmation dialog for a DELETE statement without WHERE" /></div>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="cmp-h">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2 id="cmp-h">Looking for a DBeaver, TablePlus or DataGrip alternative?</h2>
+        <p class="lead">Kaleidb is lighter and free, with NoSQL, vector databases and MCP built in. The others cover more engines or have longer track records. Here are the honest side-by-sides.</p>
+      </div>
+      <ul class="engines" style="grid-template-columns:repeat(3,1fr)">
+        <li><span class="nm"><a href={url('/compare/dbeaver/')}>Kaleidb vs DBeaver</a></span><p>Free and open source on both sides. DBeaver is broader; Kaleidb is a native app with NoSQL included.</p></li>
+        <li><span class="nm"><a href={url('/compare/tableplus/')}>Kaleidb vs TablePlus</a></span><p>Both are native and quick. Kaleidb is open source with no paid tier.</p></li>
+        <li><span class="nm"><a href={url('/compare/datagrip/')}>Kaleidb vs DataGrip</a></span><p>DataGrip is a full IDE; Kaleidb is a lightweight viewer and editor.</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="sec" id="install" aria-labelledby="install-h">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2 id="install-h">How do I install Kaleidb?</h2>
+        <p class="lead">Download an installer from GitHub releases or use a package manager. The v0.1.0 builds are unsigned, so your OS will show a one-time warning. <a href={url('/download/')}>Step-by-step instructions</a>.</p>
+      </div>
+      <div class="os-grid">
+        <div class="os" data-os="windows">
+          <h3><Icons name="windows" />Windows</h3>
+          <p>Installer: <code>.msi</code> or <code>.exe</code>. SmartScreen may say "Windows protected your PC": choose More info, then Run anyway.</p>
+          <Code label="Scoop" code={scoop} />
+        </div>
+        <div class="os" data-os="macos">
+          <h3><Icons name="apple" />macOS</h3>
+          <p>Disk image: <code>.dmg</code> for Apple Silicon and Intel. Unsigned: right-click the app and choose Open the first time.</p>
+          <Code label="Homebrew" code={brew} />
+        </div>
+        <div class="os" data-os="linux">
+          <h3><Icons name="linux" />Linux</h3>
+          <p><code>.AppImage</code>, <code>.deb</code> or <code>.rpm</code>. For the AppImage run <code>chmod +x</code> on it, then open it.</p>
+          <p><a href={RELEASES} rel="noopener">All files on GitHub releases</a></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="faq" aria-labelledby="faq-h">
+    <div class="wrap">
+      <div class="sec-head"><h2 id="faq-h">Frequently asked questions</h2></div>
+      <Faq items={FAQ} />
+    </div>
+  </section>
+
+  <section class="sec close" aria-labelledby="close-h">
+    <div class="wrap" style="display:grid;gap:28px">
+      <h2 id="close-h">Open your first database in under a minute</h2>
+      <DownloadCta note={false} />
+    </div>
+  </section>
+</Base>

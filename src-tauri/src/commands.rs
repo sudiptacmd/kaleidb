@@ -193,14 +193,28 @@ pub struct McpStatus {
     config_snippet: String,
 }
 
+/// Path of the bundled `kaleidb-mcp` sidecar (tauri `externalBin`), which the bundlers place next to the
+/// app executable: /usr/bin (deb/rpm), Contents/MacOS (macOS), the install dir (Windows). In dev
+/// (`tauri dev`) the exe lives in target/debug beside the workspace's kaleidb-mcp build, so the same lookup works.
 fn mcp_binary() -> PathBuf {
     let name = if cfg!(windows) { "kaleidb-mcp.exe" } else { "kaleidb-mcp" };
-    // Installed: next to the app executable. Dev (`tauri dev`): the exe lives in target/debug, next to the
-    // workspace's kaleidb-mcp build, so the same lookup works.
-    std::env::current_exe()
+    let beside = std::env::current_exe()
         .ok()
         .and_then(|p| p.parent().map(|d| d.join(name)))
-        .unwrap_or_else(|| PathBuf::from(name))
+        .unwrap_or_else(|| PathBuf::from(name));
+    // An AppImage runs from a temporary mount that disappears on exit, which would break an MCP client
+    // config. Keep a stable copy in the data dir instead.
+    if std::env::var_os("APPIMAGE").is_some() && beside.is_file() {
+        let stable = kaleidb_core::Store::default_dir().join("bin").join(name);
+        let fresh = match (std::fs::metadata(&beside), std::fs::metadata(&stable)) {
+            (Ok(a), Ok(b)) => a.len() != b.len(),
+            _ => true,
+        };
+        if !fresh || stable.parent().is_some_and(|d| std::fs::create_dir_all(d).is_ok()) && std::fs::copy(&beside, &stable).is_ok() {
+            return stable;
+        }
+    }
+    beside
 }
 
 #[tauri::command]

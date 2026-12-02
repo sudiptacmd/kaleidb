@@ -1,0 +1,1 @@
+{ "name": "kaleidb-screenshots", "private": true, "type": "module", "dependencies": { "playwright-core": "latest" } }

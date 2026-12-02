@@ -1,0 +1,31 @@
+---
+import Base from '../layouts/Base.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import PageHead from '../components/PageHead.astro';
+import { RELEASES_LOG } from '../data/changelog';
+import { REPO, url } from '../data/site';
+import { software } from '../lib/schema';
+const crumbs = [{ name: 'Changelog', path: '/changelog/' }];
+const title = 'Kaleidb changelog and release notes';
+const description = 'Release notes for Kaleidb, the free open-source database viewer. Version 0.1.0: first public pre-release with eight database engines and a built-in MCP server.';
+---
+<Base title={title} description={description} path="/changelog/" crumbs={crumbs} graph={[software()]}>
+  <Breadcrumbs trail={crumbs} />
+  <PageHead h1="Kaleidb changelog" lead="What changed in each release. Subscribe with the RSS feed, or watch releases on GitHub.">
+    <p><a href={url('/rss.xml')}>RSS feed</a> · <a href={`${REPO}/releases`} rel="noopener">GitHub releases</a></p>
+  </PageHead>
+  <div class="wrap" style="padding-bottom:96px">
+    {RELEASES_LOG.map((r) => (
+      <article class="prose" id={`v${r.version}`}>
+        <h2>Version {r.version} <span class="muted" style="font-weight:400;font-size:.6em">· <time datetime={r.date}>{r.date}</time> · pre-release</span></h2>
+        <p>{r.summary}</p>
+        <ul>{r.items.map((i) => <li>{i}</li>)}</ul>
+        <h3>Known limitations</h3>
+        <ul>
+          <li>Installers are not code-signed, so Windows SmartScreen and macOS Gatekeeper show a warning. See <a href={url('/download/')}>how to open them</a>.</li>
+          <li>SQL Server, DuckDB and ClickHouse are not supported yet.</li>
+        </ul>
+      </article>
+    ))}
+  </div>
+</Base>

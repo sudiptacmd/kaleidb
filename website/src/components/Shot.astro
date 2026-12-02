@@ -1,0 +1,20 @@
+---
+// Theme-aware product screenshot: <picture> follows the system theme, and a tiny script
+// (theme.ts) re-points the <source> when the visitor picks a theme explicitly.
+import { shotMeta, resolve } from '../lib/shots';
+interface Props { name: string; alt: string; sizes?: string; eager?: boolean; widths?: number[]; class?: string; }
+const { name, alt, sizes = '(min-width: 1240px) 700px, 92vw', eager = false, widths = [480, 800, 1200, 1600], class: cls } = Astro.props;
+const dark = await resolve(shotMeta(name, 'dark'), widths);
+const light = await resolve(shotMeta(name, 'light'), widths);
+const main = dark ?? light;
+const lightIsOwn = !!dark && !!light;
+---
+{main ? (
+  <picture class={cls}>
+    {lightIsOwn && <source data-theme-src="light" media="(prefers-color-scheme: light)" srcset={light!.srcset} sizes={sizes} />}
+    <img src={main.src} srcset={main.srcset} sizes={sizes} width={main.width} height={main.height} alt={alt}
+      loading={eager ? 'eager' : 'lazy'} decoding={eager ? 'sync' : 'async'} fetchpriority={eager ? 'high' : undefined} class="zoom" />
+  </picture>
+) : (
+  <div class={cls} style="aspect-ratio:16/10;background:var(--s1)" role="img" aria-label={alt}></div>
+)}

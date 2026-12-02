@@ -100,6 +100,7 @@
     ro.observe(vp);
     const wheel = (e: WheelEvent) => {
       e.preventDefault();
+      needFit = false;
       const r = vp!.getBoundingClientRect();
       if (e.ctrlKey || e.metaKey) zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.01)));
       else { view.x -= e.deltaX; view.y -= e.deltaY; }
@@ -108,7 +109,8 @@
     return () => { ro.disconnect(); vp!.removeEventListener('wheel', wheel); };
   });
 
-  function queueFit() { requestAnimationFrame(() => { if (size.w > 50 && status === 'ready') { fit(false); needFit = false; } }); }
+  // Fit once the viewport is really measured; keep refitting on resize until the user pans/zooms/drags.
+  function queueFit() { requestAnimationFrame(() => requestAnimationFrame(() => { if (vp && vp.clientWidth > 50 && status === 'ready') { fit(false); } })); }
   function anim() { smooth = true; setTimeout(() => (smooth = false), 260); }
   function zoomAt(cx: number, cy: number, f: number) {
     const k = Math.min(3, Math.max(0.04, view.k * f));
@@ -125,14 +127,18 @@
   }
   function fit(animate = true) {
     const b = bounds();
+    // measure the canvas itself (not the stale ResizeObserver state, not the toolbar above it)
+    const w = vp?.clientWidth || size.w, h = vp?.clientHeight || size.h;
     const pad = 48;
-    const k = Math.min(1.1, Math.max(0.04, Math.min((size.w - pad * 2) / (b.x1 - b.x0), (size.h - pad * 2) / (b.y1 - b.y0))));
+    const bw = Math.max(1, b.x1 - b.x0), bh = Math.max(1, b.y1 - b.y0);
+    const k = Math.min(1.1, Math.max(0.04, Math.min((w - pad * 2) / bw, (h - pad * 2) / bh)));
     if (animate) anim();
     view.k = k;
-    view.x = (size.w - (b.x1 - b.x0) * k) / 2 - b.x0 * k;
-    view.y = (size.h - (b.y1 - b.y0) * k) / 2 - b.y0 * k;
+    view.x = (w - bw * k) / 2 - b.x0 * k;
+    view.y = (h - bh * k) / 2 - b.y0 * k;
   }
-  function zoomBtn(f: number) { anim(); zoomAt(size.w / 2, size.h / 2, f); }
+  function zoomBtn(f: number) {
+    needFit = false; anim(); zoomAt(size.w / 2, size.h / 2, f); }
   function focusTable(id: string) {
     const t = model.byId.get(id), p = pos[id];
     if (!t || !p) return;
@@ -152,6 +158,7 @@
   let lastClick = { id: '', t: 0 };
 
   function down(e: PointerEvent) {
+    needFit = false;
     if (e.button !== 0 && e.button !== 1) return;
     const el = (e.target as Element).closest('[data-tid]') as HTMLElement | null;
     if (el && !spaceDown && e.button === 0) {

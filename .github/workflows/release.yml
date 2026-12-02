@@ -1,0 +1,160 @@
+name: Release
+
+# Pushing a tag like v0.1.0 builds installers for every platform and publishes a GitHub release.
+# Tags that start with v0 or contain a "-" are marked as pre-releases.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to (re)build, e.g. v0.1.0"
+        required: true
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  TAG: ${{ github.event.inputs.tag || github.ref_name }}
+
+jobs:
+  build:
+    name: Build ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Linux x64, os: ubuntu-22.04, target: "" }
+          - { name: Windows x64, os: windows-latest, target: "" }
+          - { name: macOS Apple silicon, os: macos-latest, target: aarch64-apple-darwin }
+          - { name: macOS Intel, os: macos-latest, target: x86_64-apple-darwin }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf rpm
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Decide pre-release
+        id: pre
+        shell: bash
+        run: |
+          if [[ "$TAG" == v0* || "$TAG" == *-* ]]; then echo "value=true" >> "$GITHUB_OUTPUT"; else echo "value=false" >> "$GITHUB_OUTPUT"; fi
+
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          # Ad-hoc code signature on macOS ("-" = no certificate). Without any signature, arm64 builds
+          # are reported as "damaged"; ad-hoc still triggers Gatekeeper's "unidentified developer" prompt.
+          APPLE_SIGNING_IDENTITY: "-"
+        with:
+          tagName: ${{ env.TAG }}
+          releaseName: "Kaleidb v__VERSION__"
+          releaseDraft: false
+          prerelease: ${{ steps.pre.outputs.value == 'true' }}
+          includeUpdaterJson: true
+          releaseBody: |
+            Kaleidb is a fast, lightweight database viewer with a built-in MCP server.
+
+            These installers are **unsigned** for now. Your OS will warn you the first time; the files are built by GitHub Actions from this tag and their SHA-256 sums are listed at the end of these notes.
+
+            ## Install
+
+            **macOS**: `brew tap sudiptacmd/kaleidb https://github.com/sudiptacmd/kaleidb && brew install --cask kaleidb`, or download the `.dmg` (Apple silicon: `aarch64`, Intel: `x64`) and drag Kaleidb to Applications. On first launch right-click the app and choose Open, or run `xattr -dr com.apple.quarantine /Applications/Kaleidb.app`.
+
+            **Windows**: `scoop bucket add kaleidb https://github.com/sudiptacmd/kaleidb` then `scoop install kaleidb`, or run the `-setup.exe`. If SmartScreen appears, choose More info, then Run anyway.
+
+            **Linux**: download the `.AppImage` (`chmod +x`, then run it), the `.deb` (`sudo apt install ./Kaleidb_*.deb`) or the `.rpm` (`sudo dnf install ./Kaleidb-*.rpm`).
+
+            Installed apps update themselves: Settings, then Check for updates.
+          args: --config src-tauri/tauri.release.conf.json ${{ matrix.target != '' && format('--target {0}', matrix.target) || '' }}
+
+  # Checksums, then regenerate the Homebrew cask and Scoop manifest. This repository is both the tap and the bucket.
+  publish-manifests:
+    name: Checksums and package manifests
+    needs: build
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Download installers
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p dl
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir dl \
+            --pattern '*.dmg' --pattern '*-setup.exe' --pattern '*.AppImage' --pattern '*.deb' --pattern '*.rpm'
+          ls -l dl
+
+      - name: Append SHA-256 sums to the release notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body > body.md
+          if ! grep -q '^## SHA-256' body.md; then
+            {
+              echo
+              echo "## SHA-256"
+              echo
+              echo '```'
+              (cd dl && sha256sum -- *)
+              echo '```'
+            } >> body.md
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file body.md
+          fi
+
+      - name: Regenerate cask and Scoop manifest
+        run: node scripts/gen-manifests.mjs "${TAG#v}" dl "$GITHUB_REPOSITORY"
+
+      - name: Commit back to main
+        run: |
+          if git diff --quiet -- Casks bucket && [ -z "$(git ls-files --others --exclude-standard Casks bucket)" ]; then
+            echo "Manifests already up to date"; exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Casks bucket
+          # [skip ci] plus GITHUB_TOKEN pushes (which never trigger workflows) rule out loops.
+          git commit -m "chore: update cask and Scoop manifest for ${TAG} [skip ci]"
+          git pull --rebase origin main
+          git push origin HEAD:main
