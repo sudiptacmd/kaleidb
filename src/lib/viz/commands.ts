@@ -46,7 +46,7 @@ export async function pinToWorkbook(card: Omit<WorkbookCard, 'id' | 'w' | 'h'> &
 }
 
 export function registerVizCommands() {
-  registerCommand({ id: 'viz.er', title: 'Show ER diagram for current connection', group: 'View', shortcut: 'Mod+Shift+E',
+  registerCommand({ id: 'viz.er', title: 'Show ER diagram for current connection', group: 'View', shortcut: 'Mod+Shift+D',
     keywords: ['schema', 'relationships', 'diagram', 'erd'], when: () => !!ws.activeConnectionId, run: () => openEr() });
   registerCommand({ id: 'viz.er.fit', title: 'Fit diagram to screen', group: 'View', shortcut: 'Mod+Shift+0',
     when: () => ws.activeTab?.kind === 'er', run: () => { window.dispatchEvent(new CustomEvent('kaleidb:er-fit')); } });

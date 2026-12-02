@@ -26,7 +26,7 @@ export class ChangeSet {
 
   /** Run a mutation on a cloned state; records one undo step. */
   private mutate(fn: (s: ChangeState) => void) {
-    const next = structuredClone(this.state as unknown as object) as ChangeState;
+    const next = $state.snapshot(this.state as unknown as object) as unknown as ChangeState;
     fn(next);
     this.undoStack = [...this.undoStack.slice(-99), this.state];
     this.redoStack = [];

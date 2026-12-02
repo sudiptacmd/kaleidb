@@ -1,3 +1,4 @@
+import { confirmAction } from './dialogs.svelte';
 import { api, uid, type ConnectionConfig, type ObjectPath, type QueryResult, type TestResult } from '../api';
 
 export type TabKind =
@@ -65,7 +66,13 @@ class Workspace {
   sidebarWidth = $state(248);
   sidebarCollapsed = $state(false);
   /** Status bar slot that the active view can write to: e.g. "1,240 rows · 38 ms". */
-  statusText = $state('');
+  get statusText(): string {
+    return this.statusByTab[this.activeTabId ?? ''] ?? '';
+  }
+  set statusText(v: string) {
+    this.statusByTab[this.activeTabId ?? ''] = v;
+  }
+  private statusByTab = $state<Record<string, string>>({});
   /** Name of the currently running operation shown with a spinner and a cancel button; null when idle. */
   busy = $state<{ label: string; startedAt: number; cancel?: () => void } | null>(null);
   /** Dialog state owned by the shell. */
@@ -135,11 +142,24 @@ class Workspace {
     return this.tabs.find((t) => t.id === tab.id)!;
   }
 
-  closeTab(id: string) {
+  /** Asks before closing a tab with unsaved edits unless force is set. Resolves true when the tab closed. */
+  async closeTab(id: string, force = false): Promise<boolean> {
+    const tab = this.tabs.find((t) => t.id === id);
+    if (!tab) return false;
+    if (tab.dirty && !force) {
+      const ok = await confirmAction({
+        title: `Close "${tab.title}"?`,
+        body: 'This tab has changes that aren\'t applied or saved. Closing it discards them.',
+        danger: true,
+        confirmLabel: 'Discard and close',
+      });
+      if (!ok) return false;
+    }
     const i = this.tabs.findIndex((t) => t.id === id);
-    if (i < 0) return;
+    if (i < 0) return false;
     this.tabs.splice(i, 1);
     if (this.activeTabId === id) this.activeTabId = (this.tabs[i] ?? this.tabs[i - 1])?.id ?? null;
+    return true;
   }
 
   newQueryTab(connectionId = this.activeConnectionId ?? undefined, query = '') {

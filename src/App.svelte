@@ -14,6 +14,7 @@
   import ConfirmDialog from './lib/shell/ConfirmDialog.svelte';
   import Toasts from './lib/shell/Toasts.svelte';
   import { cycleTab, registerCoreCommands } from './lib/shell/coreCommands';
+  import { registerVizCommands } from './lib/viz/commands';
   import { startMcpPolling } from './lib/shell/mcp.svelte';
 
   let ready = $state(false);
@@ -21,6 +22,7 @@
   let systemDark = $state(true);
 
   registerCoreCommands();
+  registerVizCommands();
 
   onMount(() => {
     const mq = matchMedia('(prefers-color-scheme: dark)');

@@ -37,7 +37,7 @@
     menu = {
       x: e.clientX, y: e.clientY,
       items: [
-        { label: 'Close', shortcut: 'Mod+W', run: () => ws.closeTab(t.id) },
+        { label: 'Close', shortcut: 'Mod+W', run: () => void ws.closeTab(t.id) },
         { label: 'Close others', disabled: ws.tabs.length < 2, run: () => closeWhere((x) => x.id !== t.id) },
         { label: 'Close to the right', disabled: i >= ws.tabs.length - 1, run: () => closeWhere((x) => ws.tabs.indexOf(x) > i) },
         ...(t.preview ? [{ separator: true }, { label: 'Keep open', run: () => { t.preview = false; } }] : []),

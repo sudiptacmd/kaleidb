@@ -92,7 +92,7 @@
   function prefill(c: ConnectionConfig) {
     kind = c.kind; name = c.name; nameTouched = true; host = c.host ?? ''; port = c.port ? String(c.port) : ''; user = c.user ?? '';
     database = c.database ?? ''; file = c.file ?? ''; ssl = !!c.ssl; env = c.env; readOnly = c.readOnly; roTouched = true;
-    ai = c.aiAccess; aiTouched = true; color = c.color; folder = c.folder ?? ''; options = { ...(c.options ?? {}) };
+    ai = c.aiAccess; aiTouched = true; color = c.color; folder = c.folder ?? ''; options = { ...(c.options ?? {}) }; savePw = c.options?.passwordStorage !== 'session';
     if (c.ssh) { sshOn = true; sshOpen = true; sshHost = c.ssh.host; sshPort = String(c.ssh.port); sshUser = c.ssh.user; sshKey = c.ssh.keyPath ?? ''; }
     step = 'form';
   }
@@ -210,7 +210,12 @@
     saving = true;
     try {
       const cfg = build();
-      const pw = savePw && password ? password : editing ? undefined : null;
+      // Unticked "save": the backend keeps the password in memory for this session only.
+      const opts = { ...(cfg.options ?? {}) };
+      if (savePw) delete opts.passwordStorage;
+      else opts.passwordStorage = 'session';
+      cfg.options = Object.keys(opts).length ? opts : undefined;
+      const pw = password ? password : editing ? undefined : null;
       const saved = await api.saveConnection({ config: cfg, password: pw });
       await ws.loadConnections();
       onclose();

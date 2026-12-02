@@ -355,14 +355,27 @@ impl Driver for MysqlDriver {
 
     async fn execute(&self, query: &str, opts: &ExecOptions) -> Result<Vec<QueryResult>> {
         let mut conn = self.pool.acquire().await?;
-        if let Some(db) = opts.context.as_deref().filter(|c| !c.is_empty()) {
-            sqlx::raw_sql(AssertSqlSafe(format!("USE {}", D.quote_ident(db)))).execute(&mut *conn).await?;
+        let context = opts.context.as_deref().filter(|c| !c.is_empty());
+        let statements = split_statements(D, query);
+        // `USE` (ours or the user's) changes the session's default database. Such a connection must not
+        // go back to the pool, or later queries would silently run against the wrong database.
+        let switches_db = context.is_some()
+            || statements.iter().any(|s| s.trim_start().get(..4).is_some_and(|w| w.eq_ignore_ascii_case("use ")));
+        let outcome: Result<Vec<QueryResult>> = async {
+            if let Some(db) = context {
+                sqlx::raw_sql(AssertSqlSafe(format!("USE {}", D.quote_ident(db)))).execute(&mut *conn).await?;
+            }
+            let mut results = Vec::new();
+            for stmt in &statements {
+                results.push(run_statement(&mut conn, stmt, opts.limit).await?);
+            }
+            Ok(results)
         }
-        let mut results = Vec::new();
-        for stmt in split_statements(D, query) {
-            results.push(run_statement(&mut conn, &stmt, opts.limit).await?);
+        .await;
+        if switches_db {
+            drop(conn.detach());
         }
-        Ok(results)
+        outcome
     }
 
     async fn close(&self) {

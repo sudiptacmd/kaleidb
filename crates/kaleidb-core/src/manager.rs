@@ -35,6 +35,14 @@ pub struct Manager {
     drivers: RwLock<HashMap<String, Arc<dyn Driver>>>,
     connect_lock: tokio::sync::Mutex<()>,
     running: Mutex<HashMap<String, AbortHandle>>,
+    /// Passwords the user chose not to save (`options.passwordStorage = "session"`). Gone on restart.
+    session_secrets: Mutex<HashMap<String, String>>,
+}
+
+const SESSION_STORAGE: &str = "session";
+
+fn is_session_only(cfg: &ConnectionConfig) -> bool {
+    cfg.options.get("passwordStorage").map(String::as_str) == Some(SESSION_STORAGE)
 }
 
 fn now() -> String {
@@ -52,6 +60,7 @@ impl Manager {
             drivers: RwLock::new(HashMap::new()),
             connect_lock: tokio::sync::Mutex::new(()),
             running: Mutex::new(HashMap::new()),
+            session_secrets: Mutex::new(HashMap::new()),
         }))
     }
 
@@ -62,7 +71,7 @@ impl Manager {
         let password = match password.filter(|p| !p.is_empty()) {
             Some(p) => Some(p),
             // Editing an existing connection with the password field left blank: use the stored one.
-            None => self.store.get_secret(&cfg.id).ok().flatten(),
+            None => self.secret(&cfg.id),
         };
         match drivers::connect(cfg, password).await {
             Ok(d) => {
@@ -76,7 +85,12 @@ impl Manager {
 
     async fn open_driver(&self, id: &str) -> Result<(Arc<dyn Driver>, TestResult)> {
         let cfg = self.store.get_connection(id).await?;
-        let password = self.store.get_secret(id)?;
+        let password = self.secret(id);
+        if password.is_none() && is_session_only(&cfg) && cfg.user.is_some() {
+            return Err(Error::Connection(
+                "The password for this connection isn't saved. Edit the connection and enter it to connect.".into(),
+            ));
+        }
         let d = drivers::connect(&cfg, password).await?;
         match d.ping().await {
             Ok(r) => Ok((d, r)),
@@ -133,14 +147,32 @@ impl Manager {
             cfg.created_at = Some(now());
         }
         self.store.save_connection(&cfg).await?;
-        if let Some(p) = password.filter(|p| !p.is_empty()) {
+        let password = password.filter(|p| !p.is_empty());
+        if is_session_only(&cfg) {
+            // Never persist it, and remove any copy saved earlier.
+            let _ = self.store.set_secret(&cfg.id, None);
+            if let Some(p) = password {
+                self.session_secrets.lock().unwrap().insert(cfg.id.clone(), p);
+            }
+        } else if let Some(p) = password {
+            self.session_secrets.lock().unwrap().remove(&cfg.id);
             self.store.set_secret(&cfg.id, Some(&p))?;
         }
         self.disconnect(&cfg.id).await;
         self.store.get_connection(&cfg.id).await
     }
 
+    /// Session password first, then the keychain / store.
+    fn secret(&self, id: &str) -> Option<String> {
+        if let Some(p) = self.session_secrets.lock().unwrap().get(id) {
+            return Some(p.clone());
+        }
+        self.store.get_secret(id).ok().flatten()
+    }
+
     pub async fn delete_connection(&self, id: &str) -> Result<()> {
+        self.session_secrets.lock().unwrap().remove(id);
+        let _ = self.store.set_secret(id, None);
         self.disconnect(id).await;
         self.store.delete_connection(id).await
     }

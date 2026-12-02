@@ -58,7 +58,7 @@
       info = r;
       const raw: any = r.value;
       original = norm(r.type, JSON.parse(JSON.stringify(raw ?? null)));
-      draft = structuredClone(original);
+      draft = $state.snapshot(original);
       fetchedAt = Date.now(); now = fetchedAt;
     } catch (e) {
       if (my === seq) error = humanError(e);
@@ -187,7 +187,7 @@
       {#if editableType && changed}
         <footer class="save">
           <span>Unsaved changes</span><span class="sp"></span>
-          <button class="btn btn-ghost" onclick={() => (draft = structuredClone(original))}><Undo2 size={14} />Discard</button>
+          <button class="btn btn-ghost" onclick={() => (draft = $state.snapshot(original))}><Undo2 size={14} />Discard</button>
           <button class="btn btn-primary" disabled={saving} onclick={save}><Save size={14} />Review and save</button>
         </footer>
       {/if}
