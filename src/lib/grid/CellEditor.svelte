@@ -7,11 +7,13 @@
   import { portal } from './portal';
 
   type Move = 'down' | 'right' | 'left' | 'none';
-  let { value, column, initial, onCommit, onCancel }: {
+  let { value, column, initial, caretX, onCommit, onCancel }: {
     value: Value | undefined;
     column: GridColumn;
-    /** Text typed to start the edit; replaces the old content. */
+    /** Text typed to start the edit; it's added to the end of the existing content, never replaces it. */
     initial?: string;
+    /** Viewport x of the click that started the edit: the caret goes to the nearest character there. */
+    caretX?: number;
     onCommit: (v: Value, move: Move) => void;
     onCancel: () => void;
   } = $props();
@@ -23,7 +25,7 @@
   const original = editText(value);
   const popover = ek === 'json' || original.length > 70 || original.includes('\n') || (initial ?? '').includes('\n');
 
-  let text = $state(initial !== undefined ? initial : original);
+  let text = $state(initial !== undefined ? original + initial : original);
   let err = $state('');
   let host = $state<HTMLElement>();
   let popEl = $state<HTMLElement>();
@@ -37,10 +39,39 @@
       const w = Math.max(340, r.width);
       box = { x: Math.max(8, Math.min(r.left, innerWidth - w - 8)), y: Math.min(r.bottom + 2, innerHeight - 260), w, h: r.height };
     }
-    field?.focus();
-    if (initial !== undefined) field?.setSelectionRange(text.length, text.length);
-    else field?.select();
+    if (!field) return;
+    field.focus();
+    if (caretX !== undefined && field instanceof HTMLInputElement) {
+      const i = indexAtX(field, caretX);
+      field.setSelectionRange(i, i);
+    } else {
+      // Caret at the end, never select-all: typing must add to the value, not wipe it.
+      field.setSelectionRange(text.length, text.length);
+    }
   });
+
+  let measureCtx: CanvasRenderingContext2D | null = null;
+  /** Index of the character boundary closest to viewport x inside a single-line input. */
+  function indexAtX(el: HTMLInputElement, clientX: number): number {
+    const s = el.value;
+    if (!s) return 0;
+    const cs = getComputedStyle(el);
+    measureCtx ??= document.createElement('canvas').getContext('2d');
+    if (!measureCtx) return s.length;
+    measureCtx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    const rect = el.getBoundingClientRect();
+    const padL = parseFloat(cs.paddingLeft) || 0, padR = parseFloat(cs.paddingRight) || 0;
+    const right = cs.textAlign === 'right' || cs.textAlign === 'end';
+    const start = right ? rect.right - padR - measureCtx.measureText(s).width : rect.left + padL;
+    const x = clientX - start + el.scrollLeft;
+    let best = 0, bestD = Infinity;
+    for (let i = 0; i <= s.length; i++) {
+      const w = measureCtx.measureText(s.slice(0, i)).width;
+      const d = Math.abs(w - x);
+      if (d < bestD) { bestD = d; best = i; } else if (w > x) break;
+    }
+    return best;
+  }
 
   function commit(move: Move) {
     if (done) return;

@@ -379,6 +379,10 @@
       const link = typeof v === 'string' ? linkOf(v) : null;
       if (link) { window.open(link, '_blank', 'noopener'); return; }
     }
+    // A plain click on the cell that's already the only selection starts editing at the click point (on pointer up, so drags still select).
+    pendingClickEdit = e.button === 0 && !e.shiftKey && !e.metaKey && !e.ctrlKey && !rowsMode && !!sel && !editing &&
+      sel.anchor.r === sel.focus.r && sel.anchor.c === sel.focus.c && sel.focus.r === h.r && sel.focus.c === c
+      ? { r: h.r, p: c, x: e.clientX } : null;
     if (e.shiftKey && sel) sel = { anchor: sel.anchor, focus: { r: h.r, c: rowsMode ? sel.focus.c : c }, rows: rowsMode ? true : sel.rows && false };
     else sel = { anchor: { r: h.r, c }, focus: { r: h.r, c }, rows: rowsMode };
     if (e.button === 0) {
@@ -393,24 +397,33 @@
     extendTo(e);
     if (!raf) raf = requestAnimationFrame(autoscroll);
   }
+  let pendingClickEdit: { r: number; p: number; x: number } | null = null;
   function pup(e: PointerEvent) {
+    const pce = pendingClickEdit;
+    pendingClickEdit = null;
     if (!dragging) return;
     dragging = null;
     if (scroller?.hasPointerCapture(e.pointerId)) scroller.releasePointerCapture(e.pointerId);
+    if (pce && editable && sel && sel.focus.r === pce.r && sel.focus.c === pce.p && sel.anchor.r === pce.r && sel.anchor.c === pce.p) {
+      const v = get(pce.r)?.[cols[pce.p]];
+      // Booleans toggle on double-click / Enter instead, so a stray click never flips them.
+      if (!(typeof v === 'boolean' && cellKind(v, typeKinds[cols[pce.p]]) === 'bool')) startEdit(pce.r, pce.p, undefined, e.clientX);
+    }
   }
   function dblclick(e: MouseEvent) {
     const t = e.target as HTMLElement;
     if (t.closest('.hdr') || t.closest('[data-editor]')) return;
     const h = hit(e);
     if (h.inBar || h.inHeader || h.c < 0 || !rowCount) return;
-    if (editable) startEdit(h.r, h.c);
+    if (editing && editing.r === h.r && editing.p === h.c) return;
+    if (editable) startEdit(h.r, h.c, undefined, e.clientX);
     else onOpenDetail?.();
   }
 
   // ---- editing -----------------------------------------------------------------------
-  let editing = $state<{ r: number; p: number; initial?: string } | null>(null);
+  let editing = $state<{ r: number; p: number; initial?: string; caretX?: number } | null>(null);
 
-  export function startEdit(r: number, p: number, initial?: string) {
+  export function startEdit(r: number, p: number, initial?: string, caretX?: number) {
     if (!editable || r < 0 || p < 0 || p >= cols.length) return;
     if (rowFlag?.(r) === 'deleted') return;
     const row = get(r);
@@ -424,7 +437,7 @@
     }
     setSel({ r, c: p });
     reveal(r, p);
-    editing = { r, p, initial };
+    editing = { r, p, initial, caretX };
   }
 
   function emitEdits(list: CellEdit[]) {
@@ -881,7 +894,7 @@
                 title={k === 'json' ? jsonPreview(v as Value) : txt.length > 40 ? txt : undefined}
               >
                 {#if editing && editing.r === i && editing.p === p}
-                  <CellEditor value={v} column={columns[d]} initial={editing.initial} onCommit={finishEdit} onCancel={abortEdit} />
+                  <CellEditor value={v} column={columns[d]} initial={editing.initial} caretX={editing.caretX} onCommit={finishEdit} onCancel={abortEdit} />
                 {:else if k === 'bool'}
                   <span class="bchip" class:t={v === true || v === 'true'}>{String(v)}</span>
                 {:else}{txt}{/if}
