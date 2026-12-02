@@ -76,3 +76,27 @@ Each connection has an **AI access** setting in the Kaleidb app:
 Layered on top: a connection's `read-only` flag, and the `--read-only` / `--connection` flags above. All rules are enforced by `kaleidb-core`'s manager, not by this binary alone, and every agent query is recorded in the query history tagged with the MCP client's name. `run_query` rejects statements classified as writes, so intent is explicit: reads use `run_query`, writes use `execute_write` (which approval UIs can recognise). The `raw` filter operator is never available to agents.
 
 Recommended: use `read` for production connections, `approve` for staging, and keep `off` for anything you do not want an agent to know about.
+
+### opencode
+
+opencode (tested with v2.4.3) reads local MCP servers from `opencode.json` (project) or `~/.config/opencode/opencode.json` (global). `command` is a single array that includes the arguments:
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "kaleidb": {
+      "type": "local",
+      "command": ["/path/to/kaleidb-mcp", "--home", "/optional/kaleidb/data/dir"],
+      "enabled": true
+    }
+  }
+}
+```
+
+Check with `opencode mcp list` (should print `kaleidb  connected`). Notes:
+
+- opencode exposes MCP tools to the model through a code-execution wrapper (`tools.kaleidb.run_query({...})`); the tools behave the same.
+- A write on an `approve` connection (or a destructive statement on `write`) blocks the tool call until you approve or deny it in the Kaleidb app, for up to 5 minutes. opencode waited the full 5 minutes in testing (no earlier client timeout); after that the call fails with "Timed out waiting for approval in Kaleidb (5 minutes)".
+- After rebuilding the binary, restart opencode (it may keep the MCP process alive in its background service; `opencode run --standalone` starts a private one).
+- `run_query`, `execute_write` and `explain_query` also accept `sql` or `statement` as an alias for `query`, since some models guess that name.

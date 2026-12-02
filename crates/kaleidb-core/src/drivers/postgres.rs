@@ -585,15 +585,31 @@ impl Driver for PostgresDriver {
     }
 
     async fn execute(&self, query: &str, opts: &ExecOptions) -> Result<Vec<QueryResult>> {
-        let mut conn = self.pool.acquire().await?;
+        let mut raw = self.pool.acquire().await?;
+        let pid: i32 = sqlx::query_scalar("SELECT pg_backend_pid()").fetch_one(&mut *raw).await?;
+        let pool = self.pool.clone();
+        let mut conn = sc::ConnGuard::new(
+            raw,
+            Box::new(move || {
+                sc::spawn_detached(async move {
+                    let _ = sqlx::query("SELECT pg_cancel_backend($1)").bind(pid).execute(&pool).await;
+                })
+            }),
+        );
         let scoped = opts.context.as_deref().filter(|c| !c.is_empty());
-        if let Some(schema) = scoped {
-            sqlx::raw_sql(AssertSqlSafe(format!("SET search_path TO {}, public", D.quote_ident(schema)))).execute(&mut *conn).await?;
-        }
+        let statements = split_statements(D, query);
+        // SET / RESET / BEGIN change session state for good; such a connection must not return to the pool.
+        let tainted = statements.iter().any(|s| sc::starts_with_word(s, &["SET", "RESET", "DISCARD", "BEGIN", "START", "LISTEN", "PREPARE"]) || s.to_lowercase().contains("set_config("));
         let mut results = Vec::new();
         let mut failure = None;
-        for stmt in split_statements(D, query) {
-            match run_statement(&mut conn, &stmt, opts.limit).await {
+        if let Some(schema) = scoped {
+            if let Err(e) = sqlx::raw_sql(AssertSqlSafe(format!("SET search_path TO {}, public", D.quote_ident(schema)))).execute(&mut *conn).await {
+                conn.finish(true);
+                return Err(e.into());
+            }
+        }
+        for stmt in &statements {
+            match run_statement(&mut conn, stmt, opts.limit).await {
                 Ok(r) => results.push(r),
                 Err(e) => {
                     failure = Some(e);
@@ -601,9 +617,11 @@ impl Driver for PostgresDriver {
                 }
             }
         }
-        if scoped.is_some() {
-            let _ = sqlx::raw_sql("RESET search_path").execute(&mut *conn).await;
+        let mut discard = tainted;
+        if scoped.is_some() && !discard {
+            discard = sqlx::raw_sql("RESET search_path").execute(&mut *conn).await.is_err();
         }
+        conn.finish(discard);
         failure.map_or(Ok(results), Err)
     }
 

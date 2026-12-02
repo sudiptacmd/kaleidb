@@ -20,6 +20,7 @@ use std::time::{Duration, Instant};
 const SAMPLE_FOR_DESCRIBE: u64 = 100;
 const MAX_FIELD_COLUMNS: usize = 200;
 const MAX_SKIP: u64 = 100_000;
+const MEMORY_SORT_CAP: usize = 10_000;
 
 pub struct QdrantDriver {
     http: reqwest::Client,
@@ -106,6 +107,27 @@ impl QdrantDriver {
         let c = Self::coll(path)?;
         let v = self.request("GET", &format!("/collections/{c}"), None).await?;
         Ok(parse_info(&path[0], &v))
+    }
+
+    /// Pages through the whole collection (payloads and vectors) up to `cap` points; the flag says it stopped early.
+    async fn scroll_all(&self, coll: &str, base: &Map<String, Value>, cap: usize) -> Result<(Vec<Value>, bool)> {
+        let mut out: Vec<Value> = Vec::new();
+        let mut cursor: Option<Value> = None;
+        loop {
+            let mut b = base.clone();
+            b.insert("limit".into(), json!(1000));
+            b.insert("with_vector".into(), json!(true));
+            if let Some(c) = &cursor {
+                b.insert("offset".into(), c.clone());
+            }
+            let (pts, next) = self.scroll(coll, b).await?;
+            out.extend(pts);
+            match next {
+                Some(n) if out.len() < cap => cursor = Some(n),
+                Some(_) => return Ok((out, true)),
+                None => return Ok((out, false)),
+            }
+        }
     }
 
     async fn scroll(&self, coll: &str, mut body: Map<String, Value>) -> Result<(Vec<Value>, Option<Value>)> {
@@ -544,6 +566,22 @@ fn record_filter(r: &Record) -> Option<Value> {
     Some(json!({"must": must}))
 }
 
+/// Missing / null values sort last in ascending order; numbers numerically, everything else by text.
+fn cmp_values(a: Option<&Value>, b: Option<&Value>) -> std::cmp::Ordering {
+    use std::cmp::Ordering::*;
+    let a = a.filter(|v| !v.is_null());
+    let b = b.filter(|v| !v.is_null());
+    match (a, b) {
+        (None, None) => Equal,
+        (None, Some(_)) => Greater,
+        (Some(_), None) => Less,
+        (Some(x), Some(y)) => match (x.as_f64(), y.as_f64()) {
+            (Some(p), Some(q)) => p.partial_cmp(&q).unwrap_or(Equal),
+            _ => text_of(x).cmp(&text_of(y)),
+        },
+    }
+}
+
 fn point_to_vp(p: &Value) -> VectorPoint {
     VectorPoint {
         id: p["id"].clone(),
@@ -655,16 +693,34 @@ impl Driver for QdrantDriver {
             base.insert("filter".into(), f.clone());
         }
         let sort = req.sort.first();
+        let mut notices: Vec<String> = Vec::new();
         let (points, more) = if let Some(s) = sort {
-            // `order_by` has no cursor offset, so fetch offset+limit and slice.
+            // `order_by` has no cursor offset, so fetch offset+limit and slice. It needs a range payload index;
+            // without one (or for the `id` column) sort in memory over the first MEMORY_SORT_CAP points.
             let want = (req.offset + limit).min(MAX_SKIP);
             let mut b = base.clone();
             b.insert("limit".into(), json!(want));
             b.insert("with_vector".into(), json!(true));
             b.insert("order_by".into(), json!({"key": s.column, "direction": if s.dir == SortDir::Asc { "asc" } else { "desc" }}));
-            let (pts, next) = self.scroll(&c, b).await?;
-            let page: Vec<Value> = pts.into_iter().skip(req.offset as usize).collect();
-            (page, next.is_some())
+            let server_sorted = if s.column == "id" || s.column == "vector" { None } else { self.scroll(&c, b).await.ok() };
+            match server_sorted {
+                Some((pts, next)) => (pts.into_iter().skip(req.offset as usize).collect(), next.is_some()),
+                None => {
+                    let (mut all, capped) = self.scroll_all(&c, &base, MEMORY_SORT_CAP).await?;
+                    all.sort_by(|a, b| {
+                        let (x, y) = if s.column == "id" { (Some(&a["id"]), Some(&b["id"])) } else { (a.pointer(&format!("/payload/{}", s.column.replace('~', "~0").replace('/', "~1"))), b.pointer(&format!("/payload/{}", s.column.replace('~', "~0").replace('/', "~1")))) };
+                        let o = cmp_values(x, y);
+                        if s.dir == SortDir::Desc { o.reverse() } else { o }
+                    });
+                    let more = capped || all.len() as u64 > req.offset + limit;
+                    notices.push(if capped {
+                        format!("No payload index on `{}`: sorted in memory over the first {MEMORY_SORT_CAP} points only.", s.column)
+                    } else {
+                        format!("No payload index on `{}`: sorted in memory.", s.column)
+                    });
+                    (all.into_iter().skip(req.offset as usize).take(limit as usize + 1).collect(), more)
+                }
+            }
         } else {
             // Walk the cursor past `offset` points without payloads, then read the page.
             let mut cursor: Option<Value> = None;
@@ -708,6 +764,7 @@ impl Driver for QdrantDriver {
             .await
             .ok()
             .and_then(|v| v.pointer("/result/count").and_then(|n| n.as_i64()));
+        result.notices.extend(notices);
         if req.sort.len() > 1 {
             result.notices.push("Qdrant can only order by one indexed payload field; extra sort columns were ignored.".into());
         }

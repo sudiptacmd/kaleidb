@@ -1020,7 +1020,19 @@ impl Driver for RedisDriver {
             let reply: Reply = cmd.query_async(&mut c).await?;
             let sub = args.get(1).map(|a| String::from_utf8_lossy(a).to_uppercase()).unwrap_or_default();
             let class = if name == "CONFIG" && sub != "GET" { "CONFIG_OTHER" } else { name.as_str() };
-            let mut r = reply_to_result(class, &reply, limit);
+            let with_scores = args[1..].iter().any(|a| a.eq_ignore_ascii_case(b"WITHSCORES"));
+            let mut r = if with_scores && matches!(reply, Reply::Array(_) | Reply::Set(_)) {
+                // ZRANGE ... WITHSCORES and friends: show member / score columns instead of a flat list.
+                let pairs = zset_pairs(&reply);
+                let mut t = table(&["member", "score"], pairs.into_iter().map(|(m, s)| vec![Value::String(m), json!(s)]).collect());
+                if t.rows.len() > limit {
+                    t.rows.truncate(limit);
+                    t.truncated = true;
+                }
+                t
+            } else {
+                reply_to_result(class, &reply, limit)
+            };
             r.duration_ms = started.elapsed().as_millis() as u64;
             r.statement = Some(line.to_string());
             if let Reply::Int(n) = reply {

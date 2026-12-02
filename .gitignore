@@ -25,3 +25,5 @@ dist-ssr
 target/
 src-tauri/gen/
 .taste-skill/
+design/icon-candidates/
+.qdrant-initialized

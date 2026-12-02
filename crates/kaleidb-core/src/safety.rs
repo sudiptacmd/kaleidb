@@ -20,7 +20,7 @@ pub fn analyze(kind: DbKind, query: &str) -> SafetyReport {
         Paradigm::Sql => analyze_sql(kind, query),
         Paradigm::Document => analyze_mongo(query),
         Paradigm::Keyvalue => analyze_redis(query),
-        Paradigm::Vector => SafetyReport::default(),
+        Paradigm::Vector => analyze_vector(query),
     }
 }
 
@@ -776,6 +776,183 @@ fn matching_paren(s: &str, from: usize) -> Option<usize> {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Vector engines (Qdrant, Chroma): `METHOD /path [json]` console scripts
+// ---------------------------------------------------------------------------------------------
+
+/// Mirrors `parse_http_script` in the Qdrant / Chroma drivers: a line starting with an HTTP method (any case)
+/// and a `/path` begins a request; every other line belongs to the previous request's body.
+fn analyze_vector(query: &str) -> SafetyReport {
+    const METHODS: [&str; 6] = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD"];
+    let mut report = SafetyReport::default();
+    let mut reqs: Vec<(String, String, String)> = Vec::new(); // method, path, body text
+    for line in query.lines() {
+        let mut it = line.trim().splitn(3, char::is_whitespace);
+        let method = it.next().unwrap_or("").to_uppercase();
+        let path = it.next().map(str::trim).unwrap_or("");
+        if METHODS.contains(&method.as_str()) && path.starts_with('/') {
+            reqs.push((method, path.to_string(), it.next().unwrap_or("").to_string()));
+        } else if let Some(last) = reqs.last_mut() {
+            last.2.push('\n');
+            last.2.push_str(line);
+        } else if !line.trim().is_empty() && !line.trim().starts_with('#') {
+            report.write("This vector console input isn't a recognised `METHOD /path` request, so it is treated as a write");
+        }
+    }
+    for (method, path, body) in &reqs {
+        let body = body.trim();
+        let body = if body.is_empty() { None } else { serde_json::from_str::<Value>(body).ok() };
+        vector_request(method, path, body.as_ref(), &mut report);
+    }
+    report
+}
+
+fn url_decode(s: &str) -> String {
+    let b = s.as_bytes();
+    let mut out = Vec::with_capacity(b.len());
+    let mut i = 0;
+    while i < b.len() {
+        if b[i] == b'%' && i + 2 < b.len() {
+            let hex = std::str::from_utf8(&b[i + 1..i + 3]).ok().and_then(|h| u8::from_str_radix(h, 16).ok());
+            if let Some(v) = hex {
+                out.push(v);
+                i += 3;
+                continue;
+            }
+        }
+        out.push(b[i]);
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+/// Path segments, lowercased, percent-decoded, with `.` / `..` resolved and the query string dropped.
+fn vector_segments(path: &str) -> Vec<String> {
+    let path = path.split(['?', '#']).next().unwrap_or("");
+    let mut segs: Vec<String> = Vec::new();
+    for raw in path.split('/') {
+        let seg = url_decode(raw);
+        match seg.as_str() {
+            "" | "." => {}
+            ".." => {
+                segs.pop();
+            }
+            _ => segs.push(seg.to_lowercase()),
+        }
+    }
+    segs
+}
+
+/// An absent, null or empty filter (`{}`, `{"must": []}`, ...) matches everything.
+fn filter_is_empty(f: Option<&Value>) -> bool {
+    match f {
+        None | Some(Value::Null) => true,
+        Some(Value::Object(m)) => m.values().all(|v| filter_is_empty(Some(v))),
+        Some(Value::Array(a)) => a.iter().all(|v| filter_is_empty(Some(v))),
+        Some(Value::String(s)) => s.is_empty(),
+        _ => false,
+    }
+}
+
+fn vector_request(method: &str, path: &str, body: Option<&Value>, r: &mut SafetyReport) {
+    let segs = vector_segments(path);
+    let s: Vec<&str> = segs.iter().map(String::as_str).collect();
+    let label = format!("{method} {}", path.split(['?', '#']).next().unwrap_or(path));
+    if matches!(method, "GET" | "HEAD") {
+        return;
+    }
+    let n = s.len();
+
+    // Drops of whole containers and snapshots.
+    if method == "DELETE" && n >= 2 {
+        let what = match s[n - 2] {
+            "collections" => Some("drops the whole collection"),
+            "databases" => Some("drops the whole database and every collection in it"),
+            "tenants" => Some("drops the whole tenant and everything in it"),
+            "snapshots" => Some("deletes a snapshot"),
+            "shards" => Some("deletes a shard and its points"),
+            _ => None,
+        };
+        if let Some(what) = what {
+            r.destroy(format!("{label} {what}"));
+            return;
+        }
+    }
+    // Restoring a snapshot replaces the collection's data.
+    if n >= 2 && s[n - 2] == "snapshots" && matches!(s[n - 1], "recover" | "upload") {
+        r.destroy(format!("{label} restores a snapshot over existing data"));
+        return;
+    }
+
+    let pos = s.iter().position(|x| *x == "points");
+    // Qdrant: bulk deletes with no usable selector wipe the collection.
+    if let Some(i) = pos {
+        let tail = &s[i + 1..];
+        let has = |k: &str| body.and_then(|b| b.get(k)).is_some_and(|v| !v.is_null());
+        let empty_filter = filter_is_empty(body.and_then(|b| b.get("filter")));
+        if tail == ["delete"] {
+            if !has("points") && empty_filter {
+                r.destroy(format!("{label} with an empty filter deletes every point in the collection"));
+            } else {
+                r.write(format!("{label} deletes points"));
+            }
+            return;
+        }
+        if tail == ["payload", "clear"] && !has("points") && empty_filter {
+            r.destroy(format!("{label} with an empty filter clears the payload of every point"));
+            return;
+        }
+    }
+    // Chroma: `.../collections/{id}/delete` with neither ids nor a where clause removes every record.
+    if n >= 3 && s[n - 1] == "delete" && s[n - 3] == "collections" && pos.is_none() {
+        let has = |k: &str| body.and_then(|b| b.get(k)).is_some_and(|v| !v.is_null());
+        if !has("ids") && filter_is_empty(body.and_then(|b| b.get("where"))) && filter_is_empty(body.and_then(|b| b.get("where_document"))) {
+            r.destroy(format!("{label} with no ids or filter deletes every record in the collection"));
+        } else {
+            r.write(format!("{label} deletes records"));
+        }
+        return;
+    }
+
+    if method == "POST" && vector_read_post(&s, body) {
+        return;
+    }
+    r.write(format!("{label} changes data or configuration"));
+}
+
+/// POST endpoints that only read.
+fn vector_read_post(s: &[&str], body: Option<&Value>) -> bool {
+    let n = s.len();
+    // Chroma health.
+    if n >= 1 && matches!(s[n - 1], "heartbeat" | "version") {
+        return true;
+    }
+    // Chroma: .../collections/{id}/(query|get|count)
+    if n >= 3 && s[n - 3] == "collections" && matches!(s[n - 1], "query" | "get" | "count") {
+        return true;
+    }
+    if s.first() == Some(&"collections") && n >= 2 {
+        // Qdrant: /collections/{c}/facet
+        if n == 3 && s[2] == "facet" {
+            return true;
+        }
+        if n >= 3 && s[2] == "points" {
+            let tail = &s[3..];
+            // Retrieve by ids: POST /collections/{c}/points {"ids": [...]}
+            if tail.is_empty() {
+                return body
+                    .and_then(Value::as_object)
+                    .is_some_and(|m| m.contains_key("ids") && m.keys().all(|k| matches!(k.as_str(), "ids" | "with_payload" | "with_vector" | "with_vectors")));
+            }
+            let (head, rest) = (tail[0], &tail[1..]);
+            if matches!(head, "search" | "query" | "scroll" | "count" | "recommend" | "discover" | "facet") {
+                return rest.iter().all(|x| matches!(*x, "batch" | "groups" | "matrix" | "pairs" | "offsets"));
+            }
+        }
+    }
+    false
+}
+
+// ---------------------------------------------------------------------------------------------
 // Redis
 // ---------------------------------------------------------------------------------------------
 
@@ -878,6 +1055,109 @@ mod tests {
 
     fn assert_class(r: &SafetyReport, writes: bool, destructive: bool) {
         assert_eq!((r.writes, r.destructive), (writes, destructive), "{r:?}");
+    }
+
+    // ---- vector consoles ----
+
+    fn qd(q: &str) -> SafetyReport {
+        analyze(DbKind::Qdrant, q)
+    }
+    fn ch(q: &str) -> SafetyReport {
+        analyze(DbKind::Chroma, q)
+    }
+
+    #[test]
+    fn vector_reads() {
+        for q in [
+            "GET /collections",
+            "get /collections/docs",
+            "HEAD /collections/docs",
+            "  GET /collections/docs/points/1  \n",
+            "# list\nGET /collections",
+            "POST /collections/docs/points/search {\"vector\": [1], \"limit\": 1}",
+            "POST /collections/docs/points/scroll {}",
+            "POST /collections/docs/points/query\n{\"query\": [1]}",
+            "POST /collections/docs/points/count {\"exact\": true}",
+            "POST /collections/docs/points/search/batch {\"searches\": []}",
+            "POST /collections/docs/points/query/groups {}",
+            "POST /collections/docs/points/recommend {}",
+            "POST /collections/docs/points {\"ids\": [1, 2], \"with_payload\": true}",
+            "post /collections/docs/points/search?timeout=5 {}",
+        ] {
+            assert_class(&qd(q), false, false);
+        }
+        for q in [
+            "GET /api/v2/heartbeat",
+            "GET /api/v1/collections",
+            "POST /api/v2/tenants/default_tenant/databases/default_database/collections/abc/query {\"query_embeddings\": [[1]]}",
+            "POST /api/v2/tenants/t/databases/d/collections/abc/get {}",
+            "POST /api/v1/collections/abc/count",
+            "POST /api/v1/collections/abc/query {}",
+            "POST /api/v2/heartbeat",
+        ] {
+            assert_class(&ch(q), false, false);
+        }
+    }
+
+    #[test]
+    fn vector_writes() {
+        for q in [
+            "PUT /collections/docs/points {\"points\": []}",
+            "POST /collections/docs/points {\"points\": []}",
+            "POST /collections/docs/points",
+            "PUT /collections/docs {\"vectors\": {\"size\": 2, \"distance\": \"Dot\"}}",
+            "PATCH /collections/docs {}",
+            "POST /collections/docs/points/delete {\"points\": [1]}",
+            "POST /collections/docs/points/delete {\"filter\": {\"must\": [{\"key\": \"a\", \"match\": {\"value\": 1}}]}}",
+            "POST /collections/docs/points/search/../upsert {}",
+            "DELETE /collections/docs/index/field",
+            "FLUSH /collections",
+            "not a request",
+        ] {
+            let r = qd(q);
+            assert!(r.writes && !r.destructive, "{q}: {r:?}");
+        }
+        for q in ["POST /api/v1/collections {\"name\": \"x\"}", "POST /api/v2/tenants/t/databases/d/collections/abc/add {}", "POST /api/v2/tenants/t/databases/d/collections/abc/delete {\"ids\": [\"a\"]}"] {
+            let r = ch(q);
+            assert!(r.writes && !r.destructive, "{q}: {r:?}");
+        }
+    }
+
+    #[test]
+    fn vector_destructive() {
+        let r = qd("DELETE /collections/docs");
+        assert_class(&r, true, true);
+        assert_eq!(r.reasons, vec!["DELETE /collections/docs drops the whole collection"]);
+        for q in [
+            "delete /collections/docs",
+            "  DELETE /collections/docs?timeout=5  ",
+            "DELETE /collections/docs/",
+            "DELETE /collections/%64ocs",
+            "DELETE /collections/docs/snapshots/s1",
+            "DELETE /snapshots/s1",
+            "POST /collections/docs/snapshots/recover {\"location\": \"x\"}",
+            "POST /collections/docs/points/delete {\"filter\": {}}",
+            "POST /collections/docs/points/delete {}",
+            "POST /collections/docs/points/delete",
+            "POST /collections/docs/points/delete {\"filter\": {\"must\": []}}",
+            "POST /collections/docs/points/payload/clear {\"filter\": {}}",
+            "GET /collections\nDELETE /collections/docs",
+            "POST /collections/docs/points/search {}\nPOST /collections/docs/points/delete\n{\"filter\": {}}\n",
+        ] {
+            assert_class(&qd(q), true, true);
+        }
+        for q in [
+            "DELETE /api/v1/collections/docs",
+            "DELETE /api/v2/tenants/default_tenant/databases/default_database/collections/docs",
+            "delete /api/v2/tenants/t/databases/d",
+            "DELETE /api/v2/tenants/t",
+            "DELETE /api/v1/databases/d",
+            "POST /api/v2/tenants/t/databases/d/collections/abc/delete {}",
+            "POST /api/v1/collections/abc/delete {\"where\": {}}",
+            "GET /api/v2/heartbeat\n\nDELETE /api/v1/collections/x",
+        ] {
+            assert_class(&ch(q), true, true);
+        }
     }
 
     #[test]
@@ -1050,7 +1330,8 @@ mod tests {
     }
 
     #[test]
-    fn vector_databases_have_no_text_queries() {
-        assert_class(&analyze(DbKind::Qdrant, "anything"), false, false);
+    fn vector_unparseable_input_is_a_write() {
+        assert_class(&analyze(DbKind::Qdrant, "anything"), true, false);
+        assert_class(&analyze(DbKind::Qdrant, ""), false, false);
     }
 }

@@ -82,8 +82,42 @@ fn cell(row: &MySqlRow, i: usize) -> Value {
     if raw.is_null() {
         return Value::Null;
     }
-    let ty = raw.type_info().name().to_string();
+    let info = raw.type_info();
+    let ty = effective_type(&info);
     decode_typed(row, i, &ty).unwrap_or_else(|| json_unknown(&ty))
+}
+
+/// sqlx derives the type name from the BINARY *flag*, which MySQL/MariaDB also set for text columns with a
+/// `_bin` collation (MariaDB's JSON is `LONGTEXT COLLATE utf8mb4_bin`). The reliable signal is collation 63
+/// ("binary"), which sqlx keeps private, so read it from the type info's debug form.
+fn debug_field<T: FromStr>(info: &sqlx::mysql::MySqlTypeInfo, marker: &str) -> Option<T> {
+    let d = format!("{info:?}");
+    let rest = &d[d.find(marker)? + marker.len()..];
+    rest[..rest.find(')')?].trim().parse().ok()
+}
+
+fn collation_id(info: &sqlx::mysql::MySqlTypeInfo) -> Option<u16> {
+    debug_field(info, "Collation(")
+}
+
+fn effective_type(info: &sqlx::mysql::MySqlTypeInfo) -> String {
+    let name = info.name();
+    let is_blob_name = matches!(name, "BINARY" | "VARBINARY" | "TINYBLOB" | "BLOB" | "MEDIUMBLOB" | "LONGBLOB");
+    match collation_id(info) {
+        Some(63) | None => name.to_string(),
+        // MariaDB's JSON is a LONGTEXT (4 GiB) that arrives as a BLOB-typed column with a text collation.
+        Some(_) if name == "BLOB" && debug_field::<u64>(info, "max_size: Some(") == Some(u64::from(u32::MAX)) => "JSON".to_string(),
+        Some(_) if is_blob_name => match name {
+            "BINARY" => "CHAR",
+            "VARBINARY" => "VARCHAR",
+            "TINYBLOB" => "TINYTEXT",
+            "BLOB" => "TEXT",
+            "MEDIUMBLOB" => "MEDIUMTEXT",
+            _ => "LONGTEXT",
+        }
+        .to_string(),
+        Some(_) => name.to_string(),
+    }
 }
 
 fn decode_typed(row: &MySqlRow, i: usize, ty: &str) -> Option<Value> {
@@ -133,7 +167,7 @@ fn bits_to_json(bytes: &[u8]) -> Value {
 }
 
 fn result_columns(cols: &[MySqlColumn]) -> Vec<ResultColumn> {
-    cols.iter().map(|c| ResultColumn { name: c.name().to_string(), data_type: c.type_info().name().to_lowercase() }).collect()
+    cols.iter().map(|c| ResultColumn { name: c.name().to_string(), data_type: effective_type(c.type_info()).to_lowercase() }).collect()
 }
 
 fn row_values(row: &MySqlRow) -> Vec<Value> {
@@ -354,13 +388,24 @@ impl Driver for MysqlDriver {
     }
 
     async fn execute(&self, query: &str, opts: &ExecOptions) -> Result<Vec<QueryResult>> {
-        let mut conn = self.pool.acquire().await?;
+        let mut raw = self.pool.acquire().await?;
+        let thread_id: u64 = sqlx::raw_sql("SELECT CONNECTION_ID()").fetch_one(&mut *raw).await.ok().and_then(|r| s(&r, 0)).and_then(|t| t.parse().ok()).unwrap_or(0);
+        let pool = self.pool.clone();
+        let mut conn = sc::ConnGuard::new(
+            raw,
+            Box::new(move || {
+                sc::spawn_detached(async move {
+                    if thread_id != 0 {
+                        let _ = sqlx::raw_sql(AssertSqlSafe(format!("KILL QUERY {thread_id}"))).execute(&pool).await;
+                    }
+                })
+            }),
+        );
         let context = opts.context.as_deref().filter(|c| !c.is_empty());
         let statements = split_statements(D, query);
-        // `USE` (ours or the user's) changes the session's default database. Such a connection must not
-        // go back to the pool, or later queries would silently run against the wrong database.
-        let switches_db = context.is_some()
-            || statements.iter().any(|s| s.trim_start().get(..4).is_some_and(|w| w.eq_ignore_ascii_case("use ")));
+        // `USE`, `SET`, open transactions: session state that must not go back to the pool, or later
+        // queries would silently run against the wrong database / settings.
+        let tainted = context.is_some() || statements.iter().any(|s| sc::starts_with_word(s, &["USE", "SET", "BEGIN", "START", "LOCK", "PREPARE"]));
         let outcome: Result<Vec<QueryResult>> = async {
             if let Some(db) = context {
                 sqlx::raw_sql(AssertSqlSafe(format!("USE {}", D.quote_ident(db)))).execute(&mut *conn).await?;
@@ -372,9 +417,7 @@ impl Driver for MysqlDriver {
             Ok(results)
         }
         .await;
-        if switches_db {
-            drop(conn.detach());
-        }
+        conn.finish(tainted);
         outcome
     }
 

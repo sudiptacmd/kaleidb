@@ -828,6 +828,69 @@ macro_rules! bind_all {
 pub(crate) use bind_all;
 
 /// "not found" error for a path with the wrong shape for this driver.
+/// A pooled connection that is thrown away (and the running statement killed on the server) if the
+/// future using it is dropped before `finish`. The manager cancels queries by aborting their task, which
+/// would otherwise hand a connection with a statement still running back to the pool.
+pub struct ConnGuard<DB: sqlx::Database> {
+    conn: Option<sqlx::pool::PoolConnection<DB>>,
+    kill: Option<Box<dyn FnOnce() + Send>>,
+}
+
+impl<DB: sqlx::Database> ConnGuard<DB> {
+    /// `kill` runs when the guard is dropped without `finish`; it should ask the server to stop the statement.
+    pub fn new(conn: sqlx::pool::PoolConnection<DB>, kill: Box<dyn FnOnce() + Send>) -> Self {
+        ConnGuard { conn: Some(conn), kill: Some(kill) }
+    }
+
+    /// Normal completion. `discard` closes the connection instead of returning it to the pool
+    /// (use after anything that changes session state).
+    pub fn finish(mut self, discard: bool) {
+        self.kill = None;
+        if discard {
+            if let Some(c) = self.conn.as_mut() {
+                c.close_on_drop();
+            }
+        }
+    }
+}
+
+impl<DB: sqlx::Database> std::ops::Deref for ConnGuard<DB> {
+    type Target = DB::Connection;
+    fn deref(&self) -> &Self::Target {
+        self.conn.as_ref().expect("connection present")
+    }
+}
+
+impl<DB: sqlx::Database> std::ops::DerefMut for ConnGuard<DB> {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        self.conn.as_mut().expect("connection present")
+    }
+}
+
+impl<DB: sqlx::Database> Drop for ConnGuard<DB> {
+    fn drop(&mut self) {
+        if let Some(kill) = self.kill.take() {
+            if let Some(c) = self.conn.as_mut() {
+                c.close_on_drop();
+            }
+            kill();
+        }
+    }
+}
+
+/// Runs a future in the background when a Tokio runtime is available.
+pub fn spawn_detached(fut: impl std::future::Future<Output = ()> + Send + 'static) {
+    if let Ok(h) = tokio::runtime::Handle::try_current() {
+        h.spawn(fut);
+    }
+}
+
+/// True when the statement starts with one of `words` (case-insensitive, whole word).
+pub fn starts_with_word(stmt: &str, words: &[&str]) -> bool {
+    let first = stmt.trim_start().split(|c: char| !c.is_ascii_alphanumeric() && c != '_').next().unwrap_or("");
+    words.iter().any(|w| first.eq_ignore_ascii_case(w))
+}
+
 pub fn path_error(expected: &str, path: &[String]) -> Error {
     Error::NotFound(format!("Can't open {:?}: expected {expected}", path))
 }

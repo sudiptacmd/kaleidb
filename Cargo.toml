@@ -7,7 +7,7 @@ default-members = ["crates/kaleidb-core", "crates/kaleidb-mcp"]
 version = "0.1.0"
 edition = "2024"
 license = "Apache-2.0"
-repository = "https://github.com/kaleidb/kaleidb"
+repository = "https://github.com/sudiptacmd/kaleidb"
 
 [profile.release]
 codegen-units = 1

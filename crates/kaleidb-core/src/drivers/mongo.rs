@@ -766,8 +766,20 @@ fn bson_as_u64(b: &Bson) -> Option<u64> {
     }
 }
 
+const MAX_SAFE_INT: i64 = 9_007_199_254_740_992; // 2^53
+
+/// Relaxed extended JSON, except 64-bit integers a JS client can't hold exactly, which keep their digits as
+/// `{"$numberLong": "..."}`.
 fn bson_json(b: &Bson) -> Value {
-    b.clone().into_relaxed_extjson()
+    fn guard(b: &Bson) -> Bson {
+        match b {
+            Bson::Int64(n) if n.unsigned_abs() > MAX_SAFE_INT as u64 => Bson::Document(doc! {"$numberLong": n.to_string()}),
+            Bson::Document(d) => Bson::Document(d.iter().map(|(k, v)| (k.clone(), guard(v))).collect()),
+            Bson::Array(a) => Bson::Array(a.iter().map(guard).collect()),
+            other => other.clone(),
+        }
+    }
+    guard(b).into_relaxed_extjson()
 }
 
 pub(crate) fn bson_type_name(b: &Bson) -> &'static str {

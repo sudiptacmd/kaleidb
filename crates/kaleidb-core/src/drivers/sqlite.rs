@@ -126,6 +126,18 @@ impl PrimaryKeyGuess for TableInfo {
     }
 }
 
+/// SQLite treats a double-quoted name it can't resolve as a string literal, so a typo in a column name would
+/// silently filter on a constant. Check names against the table first.
+fn check_columns<'a>(info: &TableInfo, names: impl IntoIterator<Item = &'a str>) -> Result<()> {
+    for n in names {
+        let hidden = ["rowid", "oid", "_rowid_"].iter().any(|h| n.eq_ignore_ascii_case(h));
+        if !hidden && !info.columns.iter().any(|c| c.name.eq_ignore_ascii_case(n)) {
+            return Err(Error::Query(format!("no such column: {n}")));
+        }
+    }
+    Ok(())
+}
+
 fn primary_key_of(t: &TableInfo) -> Vec<String> {
     t.columns.iter().filter(|c| c.is_primary_key).map(|c| c.name.clone()).collect()
 }
@@ -267,6 +279,7 @@ impl Driver for SqliteDriver {
     async fn fetch_rows(&self, path: &[String], req: &BrowseRequest) -> Result<BrowseResult> {
         let table = D.quote_ident(table_of(path)?);
         let info = self.table_info(&path[0]).await?;
+        check_columns(&info, req.sort.iter().map(|s| s.column.as_str()).chain(req.filters.iter().filter(|f| f.op != FilterOp::Raw).map(|f| f.column.as_str())))?;
         let uses_rowid = info.primary_key.is_empty() && info.kind == NodeKind::Table && !info.columns.iter().any(|c| c.name.eq_ignore_ascii_case("rowid"));
         let declared: Vec<String> = info.columns.iter().map(|c| c.data_type.clone()).collect();
         let projection = if uses_rowid { "*, rowid AS \"rowid\"" } else { "*" };
@@ -292,6 +305,14 @@ impl Driver for SqliteDriver {
 
     async fn apply_changes(&self, path: &[String], changes: &[RowChange], dry_run: bool) -> Result<ApplyResult> {
         let table = D.quote_ident(table_of(path)?);
+        let info = self.table_info(&path[0]).await?;
+        for c in changes {
+            match c {
+                RowChange::Update { key, set } => check_columns(&info, key.keys().chain(set.keys()).map(String::as_str))?,
+                RowChange::Insert { values } => check_columns(&info, values.keys().map(String::as_str))?,
+                RowChange::Delete { key } => check_columns(&info, key.keys().map(String::as_str))?,
+            }
+        }
         let plan = plan_changes(D, &table, changes, None)?;
         let statements: Vec<String> = plan.iter().map(|p| p.preview.clone()).collect();
         if dry_run {
