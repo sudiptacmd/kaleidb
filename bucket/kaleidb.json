@@ -1,0 +1,34 @@
+{
+  "version": "0.1.0",
+  "description": "Fast, lightweight database viewer with a built-in MCP server",
+  "homepage": "https://github.com/sudiptacmd/kaleidb",
+  "license": "Apache-2.0",
+  "notes": "Kaleidb is not code-signed yet. If SmartScreen appears, choose More info, then Run anyway.",
+  "architecture": {
+    "64bit": {
+      "url": "https://github.com/sudiptacmd/kaleidb/releases/download/v0.1.0/Kaleidb_0.1.0_x64-setup.exe",
+      "hash": "ece0d11184d57e3ad6cfddfb98e6eabb3d7a54b892790af3fd41b66245c02356"
+    }
+  },
+  "installer": {
+    "script": [
+      "$setup = Get-ChildItem \"$dir\" -Filter '*-setup.exe' | Select-Object -First 1",
+      "Start-Process -FilePath $setup.FullName -ArgumentList '/S' -Wait"
+    ]
+  },
+  "uninstaller": {
+    "script": "Start-Process -FilePath \"$env:LOCALAPPDATA\\Kaleidb\\uninstall.exe\" -ArgumentList '/S' -Wait"
+  },
+  "checkver": {
+    "url": "https://api.github.com/repos/sudiptacmd/kaleidb/releases",
+    "jsonpath": "$[0].tag_name",
+    "regex": "v([\\d.]+)"
+  },
+  "autoupdate": {
+    "architecture": {
+      "64bit": {
+        "url": "https://github.com/sudiptacmd/kaleidb/releases/download/v$version/Kaleidb_${version}_x64-setup.exe"
+      }
+    }
+  }
+}
