@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/kaleidb-core", "crates/kaleidb-mcp"]
+members = ["crates/kaleidb-core", "crates/kaleidb-mcp", "src-tauri"]
 default-members = ["crates/kaleidb-core", "crates/kaleidb-mcp"]
 
 [workspace.package]

@@ -1,0 +1,17 @@
+.kb-tooltip {
+  position: fixed; left: 0; top: 0; z-index: 1000; pointer-events: none;
+  display: flex; align-items: center; gap: 6px; padding: 4px 8px; max-width: 280px;
+  background: var(--surface-3); color: var(--text); border: 1px solid var(--line-strong);
+  border-radius: var(--r); box-shadow: var(--shadow-pop); font-size: var(--fs-sm); line-height: 1.3;
+  opacity: 0; transition: opacity var(--dur-fast) var(--ease);
+}
+.kb-tooltip[data-show] { opacity: 1; }
+.kb-tooltip kbd { margin-left: 0; }
+
+.skeleton {
+  border-radius: var(--r-sm);
+  background: linear-gradient(90deg, var(--hover) 0%, var(--line) 50%, var(--hover) 100%);
+  background-size: 200% 100%; animation: kb-shimmer 1.4s linear infinite;
+}
+@keyframes kb-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
