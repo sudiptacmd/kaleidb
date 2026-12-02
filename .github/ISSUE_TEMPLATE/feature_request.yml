@@ -1,0 +1,89 @@
+name: Feature request
+description: Suggest an idea or improvement for Kaleidb
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the idea. Kaleidb aims to stay fast, small and keyboard-friendly, so a short description of the problem helps the most.
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you submit
+      options:
+        - label: I searched the existing issues and this request is not already open.
+          required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What are you trying to do, and what gets in the way today? Describe the situation, not only the solution.
+      placeholder: "When I compare two query results, I have to copy them into a spreadsheet because..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: What should Kaleidb do? Mockups or sketches are welcome.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you considered
+      description: Workarounds you use now, or other tools that handle this well.
+    validations:
+      required: false
+
+  - type: dropdown
+    id: engine
+    attributes:
+      label: Database engine (if specific)
+      options:
+        - Not specific to one engine
+        - PostgreSQL
+        - MySQL
+        - MariaDB
+        - SQLite
+        - MongoDB
+        - Redis or Valkey
+        - Qdrant
+        - Chroma
+        - Another database (describe it in the additional context)
+    validations:
+      required: false
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+    options:
+      - Connections
+      - Browsing and the grid
+      - Editing
+      - Query editor and results
+      - Visual query builder
+      - Charts, ER diagrams or workbooks
+      - NoSQL and vector views
+      - Ask AI
+      - MCP server (kaleidb-mcp)
+      - Safety and production guards
+      - Installation and updates
+      - Documentation or website
+      - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Anything else we should know. Links to related issues or to tools that do this well are useful.
+    validations:
+      required: false

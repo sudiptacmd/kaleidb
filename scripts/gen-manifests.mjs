@@ -32,9 +32,11 @@ const cask = `cask "kaleidb" do
   desc "Fast, lightweight database viewer with a built-in MCP server"
   homepage "https://github.com/${repo}"
 
+  # :github_releases and :github_latest skip pre-releases, so read the releases list directly.
   livecheck do
-    url :url
-    strategy :github_releases
+    url "https://api.github.com/repos/${repo}/releases"
+    regex(/"tag_name"\\s*:\\s*"v?(\\d+(?:\\.\\d+)+)"/i)
+    strategy :page_match
   end
 
   auto_updates true

@@ -143,6 +143,23 @@ jobs:
             gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file body.md
           fi
 
+      # GitHub's /releases/latest skips pre-releases, so the in-app updater reads latest.json from a
+      # rolling pre-release tagged "updater" instead. Its URLs still point at the versioned assets.
+      - name: Publish latest.json to the rolling updater release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p upd
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir upd --pattern latest.json
+          jq -e '.version and (.platforms | length > 0)' upd/latest.json
+          if ! gh release view updater --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create updater --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+              --title "Updater manifest (do not download)" \
+              --notes "Machine-read by the in-app updater: latest.json always describes the newest Kaleidb release. There is nothing to install from this page; see the versioned releases instead."
+          fi
+          gh release upload updater upd/latest.json --repo "$GITHUB_REPOSITORY" --clobber
+
       - name: Regenerate cask and Scoop manifest
         run: node scripts/gen-manifests.mjs "${TAG#v}" dl "$GITHUB_REPOSITORY"
 

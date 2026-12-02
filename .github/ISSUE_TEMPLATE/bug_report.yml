@@ -1,0 +1,150 @@
+name: Bug report
+description: Something in Kaleidb does not work the way it should
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug. Please fill in as much as you can.
+
+        **Security problems:** do not report them here. Use the [private advisory form](https://github.com/sudiptacmd/kaleidb/security/advisories/new) instead.
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you submit
+      options:
+        - label: I searched the existing issues and this bug is not already reported.
+          required: true
+        - label: I removed passwords, API keys and private hostnames from anything I pasted below.
+          required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Kaleidb version
+      description: Shown on the release you installed from, for example 0.1.0. If you built from source, enter the commit.
+      placeholder: "0.1.0"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+    validations:
+      required: true
+    options:
+      - Windows 11
+      - Windows 10
+      - macOS (Apple Silicon)
+      - macOS (Intel)
+      - Linux
+      - Other
+
+  - type: input
+    id: os-details
+    attributes:
+      label: OS version and desktop environment
+      description: For example "Ubuntu 24.04, GNOME 46", "macOS 15.2", or "Windows 11 23H2".
+    validations:
+      required: true
+
+  - type: dropdown
+    id: install
+    attributes:
+      label: How did you install Kaleidb?
+    options:
+      - GitHub release installer (.exe, .dmg, .deb, .rpm)
+      - AppImage
+      - Homebrew
+      - Scoop
+      - Built from source
+      - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: engine
+    attributes:
+      label: Database engine
+      description: Choose the engine involved. Pick "Not specific to one engine" if none applies.
+    options:
+      - PostgreSQL
+      - MySQL
+      - MariaDB
+      - SQLite
+      - MongoDB
+      - Redis or Valkey
+      - Qdrant
+      - Chroma
+      - Not specific to one engine
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Which part of the app is affected?
+    options:
+      - Connections and the connection dialog
+      - Browsing (schema tree, table grid)
+      - Editing and the pending-changes tray
+      - Query editor and results
+      - Visual query builder
+      - Charts, ER diagrams or workbooks
+      - MongoDB, Redis or vector views
+      - Ask AI
+      - MCP server (kaleidb-mcp)
+      - Updates and installation
+      - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Numbered steps that start from a fresh launch if possible.
+      placeholder: |
+        1. Open the PostgreSQL connection "local"
+        2. Click the table "orders"
+        3. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: What happened instead? Include any error message exactly as shown.
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      description: |
+        Paste relevant log output or attach a screenshot. Remove passwords, tokens and private data first.
+        If you started Kaleidb from a terminal, paste any output it printed there.
+      render: shell
+    validations:
+      required: false
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Anything else that might help, such as whether the bug happens only on one connection, or only with a specific MCP client.
+    validations:
+      required: false

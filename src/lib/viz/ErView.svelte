@@ -138,7 +138,10 @@
     view.y = (h - bh * k) / 2 - b.y0 * k;
   }
   function zoomBtn(f: number) {
-    needFit = false; anim(); zoomAt(size.w / 2, size.h / 2, f); }
+    needFit = false;
+    anim();
+    zoomAt(size.w / 2, size.h / 2, f);
+  }
   function focusTable(id: string) {
     const t = model.byId.get(id), p = pos[id];
     if (!t || !p) return;

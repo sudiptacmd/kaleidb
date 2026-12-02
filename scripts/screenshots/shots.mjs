@@ -80,9 +80,10 @@ LIMIT 12;`);
     await p.getByLabel('Find a table').fill('orders');
     await p.locator('.results .res').first().click();
     await p.waitForTimeout(700);
-    // selecting centres the table; pan up so the tables below it are visible too
-    await p.mouse.move(900, 300); await p.mouse.wheel(0, 380);
-    await p.waitForTimeout(500);
+    // selecting centres the table; Fit again so the whole diagram is centred with the selection highlighted
+    await p.getByRole('button', { name: 'Fit' }).click();
+    await p.mouse.move(1000, 18);
+    await p.waitForTimeout(600);
   }],
   ['07', 'query-builder', async (p) => {
     await connect(p, 'Acme · staging');

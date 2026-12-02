@@ -157,7 +157,11 @@ export function autoLayout(model: ErModel, mode: ColMode): Record<string, Pos> {
     right = x;
   }
   // isolated tables: packed grid below
-  if (isolated.length) {
+  if (isolated.length && connected.length && isolated.length <= 3) {
+    // a few loose tables (views, lookups) sit beside the graph so they don't stretch the bounding box downwards
+    let y = 0;
+    for (const t of isolated.sort((a, b) => a.name.localeCompare(b.name))) { out[t.id] = { x: right, y }; y += H(t) + GAPY; }
+  } else if (isolated.length) {
     const target = Math.max(right, 1500);
     let cx = 0, cy = connected.length ? bottom + 90 : 0, rowH = 0;
     for (const t of isolated.sort((a, b) => a.name.localeCompare(b.name))) {

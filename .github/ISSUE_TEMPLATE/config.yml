@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/sudiptacmd/kaleidb/security/advisories/new
+    about: Report security problems privately. Please do not open a public issue for them.
+  - name: Install help and troubleshooting
+    url: https://github.com/sudiptacmd/kaleidb/blob/main/docs/INSTALL.md
+    about: Step-by-step installation, first-run warnings, checksums and common fixes.
+  - name: Website and live demo
+    url: https://sudiptacmd.github.io/kaleidb/
+    about: Product overview, documentation and a live demo that runs in your browser.

@@ -4,7 +4,7 @@ const { chromium } = require('playwright-core');
 const b = await chromium.launch();
 const p = await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
 const errs = []; p.on('pageerror', (e) => errs.push(String(e))); p.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
-await p.goto('http://127.0.0.1:5299/kaleidb/demo/', { waitUntil: 'load' }); await p.waitForTimeout(2500);
+await p.goto(''+(process.env.SITE||'http://127.0.0.1:5299')+'/kaleidb/demo/', { waitUntil: 'load' }); await p.waitForTimeout(2500);
 const f = p.frameLocator('iframe');
 await f.getByText('Acme · staging').first().click();
 await p.waitForTimeout(1200);

@@ -50,7 +50,7 @@
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDlDMUQ3QUI5QUVCMjBEMkQKUldRdERiS3V1WG9kbkhYaXVObE1sa0hUdG1WdzNkNi9DUUFkSzRTTDMzTlJ0YlVDdG0vc1dpWlUK",
       "endpoints": [
-        "https://github.com/sudiptacmd/kaleidb/releases/latest/download/latest.json"
+        "https://github.com/sudiptacmd/kaleidb/releases/download/updater/latest.json"
       ],
       "windows": {
         "installMode": "passive"
